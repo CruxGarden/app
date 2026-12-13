@@ -374,12 +374,7 @@ void main(){
     c=spire(c,mid-vec2(2.18+.39*(lamp.w-split),-1.38),.27,1.41,.31,.035,-.35);
     c=spire(c,mid-vec2(-3.23,-1.49),.66,.93,.20,.057,.21);
     c=mix(c,clearingColor,reserve);
-    // The opening belongs to Gyro. Frame it from the edge so the near
-    // stem clears the right bloom even at the closest point of the dolly.
-    float backlight=gold*(.55+.45*morning);
-    vec3 behind=c;
-    c=stalk(c,mid-vec2(4.38,4.1),11.,.23,-.19,.23,.22);
-    c=mix(c,behind,.44*backlight);
+    // Leave the right bloom unobstructed across the whole camera path.
     c=stalk(c,mid-vec2(-3.37,3.6),5.,.48,.06,.12,.22);
     c=stalk(c,mid-vec2(1.12,3.6),6.,.096,.29,.201,.18);
     c=stalk(c,mid-vec2(-.21,3.4),1.,.067,.168,.186,.31);
@@ -455,13 +450,9 @@ void main(){
     vec2 foreground=eye.xy+ray*(1.91-eye.z);
     illuminate(foreground,1.91);
     c=stalk(c,foreground-vec2(-1.95-lamp.w,2.23),7.,.14,-.11,.066,.06);
-    behind=c;
-    c=stalk(c,foreground-vec2(2.54,2.17),16.,.141,.08,.165,.06);
-    c=mix(c,behind,.5*backlight);
-    c=spire(c,foreground-vec2(1.79,-.77),6.24,1.64,.135,.103,-.35);
     // Mist catches diffuse light to the right of the canopy opening.
     float airborne=gauss(length((q-vec2(.55,.24))*vec2(2.75,2.46)));
-    c+=backlight*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
+    c+=gold*(.55+.45*morning)*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
        *(.10+.11*mist+.08*veilFog);
     float humidity=mist*.37+.43*veilFog;
     c+=vec3(.012,.058,.048)*humidity*(.11+.72*hazeTop);
