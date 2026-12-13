@@ -60,7 +60,7 @@ test.describe('public site', () => {
     });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Crux Garden', exact: true })).toBeVisible();
-    await expect(page.getByText('grow anything', { exact: true })).toBeVisible();
+    await expect(page.getByText('From the Cloud to the Garden', { exact: true })).toBeVisible();
     // Preserve the deployed coming-soon page; other site routes stay directly available.
     await expect(page.getByRole('link')).toHaveCount(0);
     await expect(page.locator('form')).toHaveAttribute(
@@ -69,12 +69,13 @@ test.describe('public site', () => {
     );
     await page.screenshot({ path: test.info().outputPath('landing-desktop.png') });
     const email = page.getByRole('textbox', { name: 'Email address' });
+    await expect(email).toHaveAttribute('placeholder', 'Email');
     await email.fill('invalid');
-    await page.getByRole('button', { name: 'Notify', exact: true }).click();
+    await page.getByRole('button', { name: 'Follow', exact: true }).click();
     expect(await email.evaluate((input: HTMLInputElement) => input.validity.valid)).toBe(false);
     expect(submissions).toHaveLength(0);
     await email.fill('reader@example.invalid');
-    await page.getByRole('button', { name: 'Notify', exact: true }).click();
+    await page.getByRole('button', { name: 'Follow', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Thank you, we will notify you at launch');
     expect(submissions).toHaveLength(1);
     expect(submissions[0].get('EMAIL')).toBe('reader@example.invalid');
@@ -82,7 +83,7 @@ test.describe('public site', () => {
     expect(submissions[0].get('b_4c2e196117cdb095809f3bb3b_f31692b207')).toBe('');
     await page.goto('/');
     await expect(page.getByRole('status')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Notify', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toHaveCount(0);
     await page.goto('/?reset');
     await expect(email).toBeVisible();
     await expect(page.getByRole('status')).toHaveCount(0);
@@ -100,10 +101,8 @@ test.describe('public site', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Notify', exact: true })).toBeInViewport();
-    await expect(
-      page.getByRole('button', { name: 'Play Sagittarius A*', exact: true }),
-    ).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeInViewport();
+    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toBeInViewport();
     await page.screenshot({ path: 'e2e-web/.results/public-entry-mobile.png' });
   });
 
@@ -239,54 +238,53 @@ test('public Gardens load another page on demand and preserve results on refusal
   await expect(page.getByRole('button', { name: 'Load more Cruxes' })).toHaveCount(0);
 });
 
-test('the deployed teaser player loads on demand, pauses, rewinds and remembers volume', async ({
-  page,
-}) => {
-  // Include cold WebGL startup and the persistence reload in the journey budget.
-  test.setTimeout(120_000);
-  // A short valid WAV exercises browser playback without streaming the remote song.
-  const audio = Buffer.alloc(44 + 16000);
-  audio.write('RIFF');
-  audio.writeUInt32LE(audio.length - 8, 4);
-  audio.write('WAVEfmt ', 8);
-  audio.writeUInt32LE(16, 16);
-  audio.writeUInt16LE(1, 20);
-  audio.writeUInt16LE(1, 22);
-  audio.writeUInt32LE(8000, 24);
-  audio.writeUInt32LE(16000, 28);
-  audio.writeUInt16LE(2, 32);
-  audio.writeUInt16LE(16, 34);
-  audio.write('data', 36);
-  audio.writeUInt32LE(16000, 40);
-  let requests = 0;
-  await page.route('**/sagittarius-a-star.m4a', async (route) => {
-    requests++;
-    await route.fulfill({ contentType: 'audio/wav', body: audio });
-  });
+test('the garden can hold any light, pause and return to local time', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12));
   await page.goto('/');
-  const play = page.getByRole('button', { name: 'Play Sagittarius A*', exact: true });
-  await expect(play).toBeVisible();
-  await expect(page.getByRole('link', { name: /Explore/ })).toHaveCount(0);
-  expect(requests).toBe(0);
-  await play.click();
-  await expect(
-    page.getByRole('button', { name: 'Pause Sagittarius A*', exact: true }),
-  ).toBeVisible();
-  await expect
-    .poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.currentTime))
-    .toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Pause Sagittarius A*', exact: true }).click();
-  await expect(play).toBeVisible();
-  const volume = page.getByRole('slider', { name: 'Sagittarius A* volume' });
-  await volume.fill('0.3');
-  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.volume)).toBeCloseTo(
-    0.3,
-  );
-  await page.getByRole('button', { name: 'Stop Sagittarius A*', exact: true }).click();
-  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.currentTime)).toBe(0);
-  await page.reload();
-  await expect(volume).toHaveValue('0.3');
-  await expect(play).toBeVisible();
+  const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  await expect(select).toHaveValue('Auto');
+  await expect(select.locator('option')).toHaveText(['Auto', 'Dawn', 'Day', 'Twilight', 'Night']);
+  const landing = page.locator('.plasma-landing');
+  const level = () =>
+    landing.evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--sun')));
+  for (const [choice, expected] of [
+    ['Dawn', 41],
+    ['Day', 100],
+    ['Twilight', 41],
+    ['Night', 0],
+    ['Auto', 100],
+  ] as const) {
+    await select.selectOption(choice);
+    await expect.poll(async () => Math.round(await level())).toBe(expected);
+  }
+  if ((await landing.getAttribute('data-rendered')) === 'yes') {
+    await page.getByRole('button', { name: 'Play animation' }).click();
+    await page.getByRole('button', { name: 'Pause animation' }).click();
+    await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
+  }
+  await expect(page.locator('audio')).toHaveCount(0);
+});
+test('without WebGL the poster still supports lighting and signup', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(original, {
+      apply(fn, canvas, args) {
+        return args[0] === 'webgl2' ? null : Reflect.apply(fn, canvas, args);
+      },
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  await select.selectOption('Twilight');
+  await expect(page.locator('.sky-amber')).toHaveCSS('opacity', '1');
+  await select.selectOption('Dawn');
+  await expect(page.locator('.sky-rose')).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Follow' })).toBeInViewport();
+  await expect(page.getByRole('textbox', { name: 'Email address' })).toBeInViewport();
 });
 
 test('public creations explain their purpose and published process, and creator pages stay readable on a phone', async ({

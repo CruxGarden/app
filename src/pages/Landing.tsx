@@ -1,9 +1,7 @@
 import Download from './Download';
 import { useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { TeaserMaterial, TeaserPanel, TeaserBrand } from '@/components/landing/TeaserMaterial';
-import TeaserTrack from '@/components/landing/TeaserTrack';
-import '@/components/landing/teaser.css';
+import PlasmaLanding from '@/components/landing/plasma/PlasmaLanding';
 
 /** Mailchimp posts the form directly; no embed script, so nothing third-party runs here. */
 const MAILCHIMP_ACTION =
@@ -54,16 +52,6 @@ function hasSubscribed() {
     return false;
   }
 }
-/**
- * crux.garden — the teaser. Plasma UI's aurora field, moving on its own behind
- * one liquid glass panel, set to the library's loudest configuration: every
- * motion field open, ambient drops orbiting, a drop trailing the pointer.
- *
- * No background image — omitting it is what leaves the procedural field
- * visible, and the field is the thing that moves.
- *
- * The previous site (pitch, download, Explore, Mood demo) is in git history.
- */
 /** `/subscribed` renders the same teaser with the form already answered. */
 export default function Landing({ subscribed = false }: { subscribed?: boolean }) {
   const location = useLocation();
@@ -86,57 +74,44 @@ export default function Landing({ subscribed = false }: { subscribed?: boolean }
   }, [subscribed, reset]);
   if (location.hash === '#download') return <Download />;
   return (
-    <div className="teaser">
-      <TeaserMaterial>
-        <main className="teaser-stage">
-          {/* The panel carries the plate's colour itself: one surface, not a
-              solid card floating on glass. No padding prop — it writes an
-              inline style that would beat the stylesheet. */}
-          <TeaserPanel draggable>
-            <TeaserBrand />
-
-            {answered ? (
-              <p className="teaser-sent" role="status">
-                {SUBSCRIBED_MESSAGE}
-              </p>
-            ) : (
-              <form
-                className="teaser-signup"
-                action={MAILCHIMP_ACTION}
-                method="post"
-                name="mc-embedded-subscribe-form"
-                target="_self"
-                onSubmit={rememberSubscribed}
-                data-plasma-nodrag
-              >
-                <label className="teaser-hidden" htmlFor="mce-EMAIL">
-                  Email address
-                </label>
-                <input
-                  className="teaser-email"
-                  type="email"
-                  name="EMAIL"
-                  id="mce-EMAIL"
-                  placeholder="keeper@crux.garden"
-                  autoComplete="email"
-                  required
-                />
-                <input type="hidden" name="tags" value="7209613,7209430" />
-                {/* Off-screen rather than display:none — bots skip hidden fields. */}
-                <div aria-hidden="true" className="teaser-trap">
-                  <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} defaultValue="" />
-                </div>
-                <button className="teaser-submit" type="submit" name="subscribe">
-                  Notify
-                </button>
-              </form>
-            )}
-          </TeaserPanel>
-
-          {/* Under the panel, clear of its blend distance. Draggable from here. */}
-          <TeaserTrack />
-        </main>
-      </TeaserMaterial>
-    </div>
+    <PlasmaLanding>
+      {answered ? (
+        <p role="status">{SUBSCRIBED_MESSAGE}</p>
+      ) : (
+        <form
+          action={MAILCHIMP_ACTION}
+          method="post"
+          name="mc-embedded-subscribe-form"
+          target="_self"
+          onSubmit={rememberSubscribed}
+        >
+          <label htmlFor="mce-EMAIL">From the Cloud to the Garden</label>
+          <div className="row">
+            <input
+              type="email"
+              aria-label="Email address"
+              name="EMAIL"
+              id="mce-EMAIL"
+              placeholder="Email"
+              autoComplete="email"
+              required
+            />
+            <input type="hidden" name="tags" value="7209613,7209430" />
+            <div aria-hidden="true" className="signup-trap">
+              <input
+                type="text"
+                name={HONEYPOT_FIELD}
+                tabIndex={-1}
+                autoComplete="off"
+                defaultValue=""
+              />
+            </div>
+            <button type="submit" name="subscribe">
+              Follow
+            </button>
+          </div>
+        </form>
+      )}
+    </PlasmaLanding>
   );
 }
