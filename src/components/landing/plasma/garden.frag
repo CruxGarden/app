@@ -374,7 +374,12 @@ void main(){
     c=spire(c,mid-vec2(2.02+.39*(lamp.w-split),-1.38),.27,1.41,.31,.035,-.35);
     c=spire(c,mid-vec2(-3.23,-1.49),.66,.93,.20,.057,.21);
     c=mix(c,clearingColor,reserve);
-    c=stalk(c,mid-vec2(3.73,4.1),11.,.26,-.19,.124,.22);
+    // Backlight the overlapping stems. Keep the far silhouettes visible in
+    // the gap instead of letting two depths merge into one opaque shadow.
+    float veil=gold*(.55+.45*morning);
+    vec3 behind=c;
+    c=stalk(c,mid-vec2(3.73,4.1),11.,.26,-.19,.124+.17*veil,.22);
+    c=mix(c,behind,.58*veil);
     c=stalk(c,mid-vec2(-3.37,3.6),5.,.48,.06,.12,.22);
     c=stalk(c,mid-vec2(1.12,3.6),6.,.096,.29,.201,.18);
     c=stalk(c,mid-vec2(-.21,3.4),1.,.067,.168,.186,.31);
@@ -450,8 +455,14 @@ void main(){
     vec2 foreground=eye.xy+ray*(1.91-eye.z);
     illuminate(foreground,1.91);
     c=stalk(c,foreground-vec2(-1.95-lamp.w,2.23),7.,.14,-.11,.066,.06);
-    c=stalk(c,foreground-vec2(1.82,2.17),16.,.141,.16,.074,.06);
+    behind=c;
+    c=stalk(c,foreground-vec2(1.82,2.17),16.,.141,.16,.074+.22*veil,.06);
+    c=mix(c,behind,.84*veil);
     c=spire(c,foreground-vec2(1.79,-.77),6.24,1.64,.135,.103,-.35);
+    // Mist catches diffuse light to the right of the canopy opening.
+    float airborne=gauss(length((q-vec2(.55,.24))*vec2(2.75,2.46)));
+    c+=veil*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
+       *(.10+.11*mist+.08*veilFog);
     float humidity=mist*.37+.43*veilFog;
     c+=vec3(.012,.058,.048)*humidity*(.11+.72*hazeTop);
     c*=1.-mix(.64,.48,day)*smoothstep(.31,1.15,length(q*vec2(.91,1.45)));
