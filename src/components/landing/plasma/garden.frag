@@ -371,15 +371,15 @@ void main(){
     // near the silhouette as Home moves. Release the reserve in idle.
     float reserve=lamp.w*(1.-smoothstep(.263,.362,length(q-lightQ)));
     vec3 clearingColor=c;
-    c=spire(c,mid-vec2(2.02+.39*(lamp.w-split),-1.38),.27,1.41,.31,.035,-.35);
+    c=spire(c,mid-vec2(2.18+.39*(lamp.w-split),-1.38),.27,1.41,.31,.035,-.35);
     c=spire(c,mid-vec2(-3.23,-1.49),.66,.93,.20,.057,.21);
     c=mix(c,clearingColor,reserve);
-    // Backlight the overlapping stems. Keep the far silhouettes visible in
-    // the gap instead of letting two depths merge into one opaque shadow.
-    float veil=gold*(.55+.45*morning);
+    // The opening belongs to Gyro. Frame it from the edge so the near
+    // stem clears the right bloom even at the closest point of the dolly.
+    float backlight=gold*(.55+.45*morning);
     vec3 behind=c;
-    c=stalk(c,mid-vec2(3.73,4.1),11.,.26,-.19,.124+.17*veil,.22);
-    c=mix(c,behind,.58*veil);
+    c=stalk(c,mid-vec2(4.38,4.1),11.,.23,-.19,.23,.22);
+    c=mix(c,behind,.44*backlight);
     c=stalk(c,mid-vec2(-3.37,3.6),5.,.48,.06,.12,.22);
     c=stalk(c,mid-vec2(1.12,3.6),6.,.096,.29,.201,.18);
     c=stalk(c,mid-vec2(-.21,3.4),1.,.067,.168,.186,.31);
@@ -427,7 +427,7 @@ void main(){
         float opacity=1.;
         if(z>3.3){
             vec2 intersection=mix(emitter.xy,point,(3.3-zLight)/(z-zLight));
-            float branch=intersection.x+.15*(lamp.w-split)+1.34+.18*sin(2.1*intersection.y);
+            float branch=intersection.x+.15*(lamp.w-split)+1.51+.18*sin(2.1*intersection.y);
             opacity*=1.-.82*gauss(branch*8.)*smoothstep(.0,.24,-intersection.y-.47);
         }
         mistLight+=density*light*opacity;
@@ -441,7 +441,7 @@ void main(){
     // Bring the near blooms into the lower corners on a portrait screen.
     float portrait=1.-smoothstep(.5,1.28,resolution.x/resolution.y);
     vec2 bed=nearPoint+vec2(.15*(lamp.w-split),0.);
-    c=spire(c,bed-vec2(-1.36+1.37*portrait,-.60-.46*portrait),.91,1.105-.28*portrait-.18*lamp.w-.115*split,.92,aa*1.48+softness,.14);
+    c=spire(c,bed-vec2(-1.53+1.54*portrait,-.60-.46*portrait),.91,1.105-.28*portrait-.18*lamp.w-.115*split,.92,aa*1.48+softness,.14);
     c=spire(c,bed-vec2(-.86+2.23*portrait,-1.08-.22*portrait),2.75,.56,.56,aa*1.68+softness,.11);
     // Keep cuts in the silhouette but soften the reflective ridges at Home.
     vec3 reflected=max(c-understory,vec3(0.));
@@ -456,12 +456,12 @@ void main(){
     illuminate(foreground,1.91);
     c=stalk(c,foreground-vec2(-1.95-lamp.w,2.23),7.,.14,-.11,.066,.06);
     behind=c;
-    c=stalk(c,foreground-vec2(1.82,2.17),16.,.141,.16,.074+.22*veil,.06);
-    c=mix(c,behind,.84*veil);
+    c=stalk(c,foreground-vec2(2.54,2.17),16.,.141,.08,.165,.06);
+    c=mix(c,behind,.5*backlight);
     c=spire(c,foreground-vec2(1.79,-.77),6.24,1.64,.135,.103,-.35);
     // Mist catches diffuse light to the right of the canopy opening.
     float airborne=gauss(length((q-vec2(.55,.24))*vec2(2.75,2.46)));
-    c+=veil*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
+    c+=backlight*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
        *(.10+.11*mist+.08*veilFog);
     float humidity=mist*.37+.43*veilFog;
     c+=vec3(.012,.058,.048)*humidity*(.11+.72*hazeTop);
