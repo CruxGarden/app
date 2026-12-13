@@ -258,30 +258,35 @@ test('the garden can hold any light, pause and return to local time', async ({ p
     await select.selectOption(choice);
     await expect.poll(async () => Math.round(await level())).toBe(expected);
   }
-  if ((await landing.getAttribute('data-rendered')) === 'yes') {
-    await page.getByRole('button', { name: 'Play animation' }).click();
-    await page.getByRole('button', { name: 'Pause animation' }).click();
-    await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
-  }
+  await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
   await expect(page.locator('audio')).toHaveCount(0);
 });
-test('without WebGL the poster still supports lighting and signup', async ({ page }) => {
+test('phones defer WebGL until Play and keep working without acceleration', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = new Proxy(original, {
       apply(fn, canvas, args) {
-        return args[0] === 'webgl2' ? null : Reflect.apply(fn, canvas, args);
+        if (args[0] === 'webgl2') {
+          if (canvas.closest('.plasma-landing')) canvas.dataset.attempted = 'yes';
+          return null;
+        }
+        return Reflect.apply(fn, canvas, args);
       },
     });
   });
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
+  const play = page.getByRole('button', { name: 'Play animation' });
+  await expect(play).toBeVisible();
+  await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const select = page.getByRole('combobox', { name: 'Garden lighting' });
   await select.selectOption('Twilight');
   await expect(page.locator('.sky-amber')).toHaveCSS('opacity', '1');
   await select.selectOption('Dawn');
   await expect(page.locator('.sky-rose')).toHaveCSS('opacity', '1');
+  await play.click();
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Follow' })).toBeInViewport();
   await expect(page.getByRole('textbox', { name: 'Email address' })).toBeInViewport();

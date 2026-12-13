@@ -55,29 +55,29 @@
     opacity: 0;
   }
   .sky-rose {
-    --poster: url(./wide-dawn.jpg);
+    --poster: url(./wide-dawn.webp);
   }
   .sky-amber {
-    --poster: url(./wide-twilight.jpg);
+    --poster: url(./wide-twilight.webp);
   }
   .sky-day {
-    --poster: url(./wide-light.jpg);
+    --poster: url(./wide-day.webp);
   }
   & {
-    --poster: url(./wide-dark.jpg);
+    --poster: url(./wide-night.webp);
   }
   @media (max-aspect-ratio: 4/5) {
     & {
-      --poster: url(./mobile-dark.jpg);
+      --poster: url(./mobile-night.webp);
     }
     .sky-rose {
-      --poster: url(./mobile-dawn.jpg);
+      --poster: url(./mobile-dawn.webp);
     }
     .sky-amber {
-      --poster: url(./mobile-twilight.jpg);
+      --poster: url(./mobile-twilight.webp);
     }
     .sky-day {
-      --poster: url(./mobile-light.jpg);
+      --poster: url(./mobile-day.webp);
     }
   }
   &[data-rendered='yes'] .sky,

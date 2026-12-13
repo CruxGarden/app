@@ -3,17 +3,23 @@ import { choices, type Lighting } from './lighting';
 import { mountScene } from './scene';
 import './plasma.css';
 
+// Keep the first visit still on phones, including touch-first landscape screens.
+function startsStill() {
+  return matchMedia('(max-width: 600px), (pointer: coarse), (prefers-reduced-motion: reduce)')
+    .matches;
+}
+
 export default function PlasmaLanding({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const scene = useRef<ReturnType<typeof mountScene> | null>(null);
   const [choice, setChoice] = useState<Lighting>('Auto');
-  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion:reduce)').matches);
-  const [animated, setAnimated] = useState(false);
+  const [paused, setPaused] = useState(startsStill);
+  const [animated, setAnimated] = useState(true);
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion:reduce)');
-    const change = () => setPaused(motion.matches);
+    const change = () => setPaused(startsStill());
     motion.addEventListener('change', change);
     scene.current = mountScene(root.current!, canvas.current!, mark.current!, setAnimated);
     return () => {
