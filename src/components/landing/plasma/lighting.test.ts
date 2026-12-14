@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lighting } from './lighting';
+import { lighting, transition } from './lighting';
 
 const at = (minute: number) => new Date(2026, 11, 13, 0, minute);
 
@@ -44,5 +44,31 @@ describe('Garden lighting', () => {
       prev = next;
     }
     expect(maxStep).toBeLessThan(0.02);
+  });
+});
+
+describe('manual lighting changes', () => {
+  const day = lighting('Day', at(0));
+  const night = lighting('Night', at(0));
+  const dawn = lighting('Dawn', at(0));
+  it('starts on the first frame and blends directly without a sunset', () => {
+    const first = transition(day, night, 16);
+    expect(first.sun).toBeLessThan(day.sun);
+    expect(first.surfaces).not.toEqual(day.surfaces);
+    expect(first.surfaces).not.toEqual(night.surfaces);
+    let prev = 1;
+    for (let i = 16; i < 720; i += 16) {
+      const light = transition(day, night, i);
+      expect(light.gold).toBe(0);
+      expect(light.dawn + light.twilight).toBe(0);
+      expect(light.sun).toBeLessThan(prev);
+      prev = light.sun;
+    }
+    expect(transition(day, night, 720)).toBe(night);
+  });
+  it('can redirect from an intermediate light, including its surface colors', () => {
+    const interrupted = transition(day, night, 320);
+    expect(transition(interrupted, dawn, 0)).toEqual(interrupted);
+    expect(transition(interrupted, dawn, 1000)).toEqual(dawn);
   });
 });

@@ -52,8 +52,15 @@ export function lighting(choice: Lighting, now: Date) {
   const bearing = Math.sin(((h - hours.Day) * Math.PI) / 12);
   const x = Math.max(0, Math.min(1, 0.5 - bearing));
   const weight = (preset: Preset) => (first === preset ? 1 - t : 0) + (last === preset ? t : 0);
+  const level = low + (high - low) * t;
+  const smooth = (lo: number, hi: number) => {
+    const v = Math.max(0, Math.min(1, (level - lo) / (hi - lo)));
+    return v * v * (3 - 2 * v);
+  };
   return {
-    level: low + (high - low) * t,
+    level,
+    sun: smooth(0.17, 0.99),
+    gold: smooth(0.015, 0.43) * (1 - smooth(0.44, 0.92)),
     bearing,
     morning: x * x * x * (10 + x * (-15 + 6 * x)),
     midnight: weight('Midnight'),
@@ -66,3 +73,34 @@ export function lighting(choice: Lighting, now: Date) {
   };
 }
 export type Light = ReturnType<typeof lighting>;
+
+// A manual change blends the two views directly. The low sun is an
+// independent channel so Day to Night never flashes orange halfway through.
+export function transition(from: Light, to: Light, elapsedMs: number): Light {
+  const duration = 720;
+  if (elapsedMs >= duration) return to;
+  const u = Math.max(0, elapsedMs) / duration;
+  const t = u * (2 - u);
+  const lerp = (a: number, b: number) => a + (b - a) * t;
+  return {
+    level: lerp(from.level, to.level),
+    bearing: lerp(from.bearing, to.bearing),
+    morning: lerp(from.morning, to.morning),
+    sun: lerp(from.sun, to.sun),
+    gold: lerp(from.gold, to.gold),
+    midnight: lerp(from.midnight, to.midnight),
+    dawn: lerp(from.dawn, to.dawn),
+    twilight: lerp(from.twilight, to.twilight),
+    day: lerp(from.day, to.day),
+    surfaces: Object.fromEntries(
+      roles.map((role) => [
+        role,
+        mix(
+          parseInt(from.surfaces[role]!.slice(1), 16),
+          parseInt(to.surfaces[role]!.slice(1), 16),
+          t,
+        ),
+      ]),
+    ),
+  };
+}

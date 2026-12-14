@@ -61,6 +61,12 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Crux Garden', exact: true })).toBeVisible();
     await expect(page.getByText('From the Cloud to the Garden', { exact: true })).toBeVisible();
+    const github = page.getByRole('link', { name: /GitHub/ });
+    await expect(github).toHaveAttribute('href', 'https://github.com/CruxGarden');
+    await expect(github).toHaveAttribute('target', '_blank');
+    await expect(github.locator('img')).toHaveJSProperty('naturalWidth', 24);
+    const icon = await github.boundingBox();
+    expect(icon!.x + icon!.width).toBe(page.viewportSize()!.width - 20);
     await expect(page.getByRole('link', { name: 'Downloads' })).toHaveAttribute(
       'href',
       '/#downloads',
@@ -104,8 +110,25 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeInViewport();
-    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toBeInViewport();
+    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
     await page.screenshot({ path: 'e2e-web/.results/public-entry-mobile.png' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => document.fonts.ready);
+    const github = page.getByRole('link', { name: /GitHub/ });
+    await expect(github).toBeInViewport();
+    const nav = page.getByRole('navigation', { name: 'Garden', exact: true });
+    expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
+    const downloads = page.getByRole('link', { name: 'Downloads' });
+    const position = await downloads.boundingBox();
+    const iconPosition = await github.boundingBox();
+    await downloads.click();
+    const home = page.getByRole('link', { name: 'Home', exact: true });
+    await expect(home).toBeInViewport();
+    expect(await home.boundingBox()).toEqual(position);
+    expect(await github.boundingBox()).toEqual(iconPosition);
+    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   });
 
   test('Plans: Free has no domain line, Gardener does; billing return pages read right', async ({
@@ -271,7 +294,9 @@ test('the garden can hold any light, pause and return to local time', async ({ p
   await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
   await expect(page.locator('audio')).toHaveCount(0);
 });
-test('phones defer WebGL until Play and keep working without acceleration', async ({ page }) => {
+test('mobile uses stills without playback and desktop handles unavailable acceleration', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = new Proxy(original, {
@@ -288,10 +313,16 @@ test('phones defer WebGL until Play and keep working without acceleration', asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const play = page.getByRole('button', { name: 'Play animation' });
-  await expect(play).toBeVisible();
+  await expect(page.getByRole('link', { name: /GitHub/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
+  const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  await expect(select).toHaveCount(0);
   await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(play).toBeVisible();
+  expect(await play.boundingBox()).toMatchObject({ x: 20, y: 740 });
+  expect(await select.boundingBox()).toMatchObject({ x: 68, y: 740 });
   await select.selectOption('Midnight');
   await expect(page.locator('.sky-midnight')).toHaveCSS('opacity', '1');
   await select.selectOption('Twilight');
@@ -608,7 +639,7 @@ test('public previews follow the target machine and keep the signup separate', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('link', { name: 'Downloads' }).click();
-  await page.getByRole('combobox', { name: /processor/ }).selectOption('arm64');
+  await page.getByRole('combobox', { name: /Where will/ }).selectOption('arm64');
   await expect(page.getByRole('link', { name: 'Download ISO' })).toHaveAttribute(
     'href',
     /-arm64\.iso$/,
@@ -617,11 +648,12 @@ test('public previews follow the target machine and keep the signup separate', a
     'href',
     /-arm64\.raw\.zst$/,
   );
-  for (const product of ['Home', 'Installer']) {
+  for (const product of ['App', 'Installer']) {
     await page.getByRole('button', { name: product, exact: true }).click();
+    await page.locator('#platform').selectOption('arm64');
     await expect(page.getByRole('link', { name: /Download .* RPM/ })).toHaveAttribute(
       'href',
-      new RegExp(product.toLowerCase() + '-preview-.*-aarch64.rpm$'),
+      new RegExp((product === 'App' ? 'home' : 'installer') + '-preview-.*-aarch64.rpm$'),
     );
     await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveCount(0);
   }
@@ -637,11 +669,46 @@ test('public previews follow the target machine and keep the signup separate', a
     )
     .toBeLessThan(1);
   await expect(page.getByRole('link', { name: 'Verify and install' })).toBeVisible();
-  await page.getByRole('link', { name: /Garden/ }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
 });
 
-test('manual light is immediate and survives navigation without moving the download controls', async ({
+test('Mac and Windows visitors see compatible choices before downloading', async ({ page }) => {
+  await page.goto('/#downloads');
+  const platform = page.locator('#platform');
+  for (const [machine, arch] of [
+    ['apple', 'arm64'],
+    ['intel', 'x86_64'],
+    ['windows', 'x86_64'],
+    ['winarm', 'arm64'],
+  ] as const) {
+    await platform.selectOption(machine);
+    await expect(page.getByRole('link', { name: 'Download ISO' })).toHaveAttribute(
+      'href',
+      new RegExp('-' + arch + '\\.iso$'),
+    );
+    await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveCount(
+      machine.startsWith('win') ? 1 : 0,
+    );
+  }
+  await page.getByRole('button', { name: 'App', exact: true }).click();
+  await platform.selectOption('mac');
+  await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Try the OS/ }).click();
+  await expect(platform).toHaveValue('apple');
+  await page.getByRole('button', { name: 'Installer' }).click();
+  await platform.selectOption('windows');
+  await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
+  await platform.selectOption('x86_64');
+  await expect(page.getByRole('link', { name: /Installer RPM/ })).toHaveAttribute(
+    'href',
+    /-x86_64.rpm$/,
+  );
+  await page.getByRole('button', { name: 'OS', exact: true }).click();
+  await expect(platform).toHaveValue('apple');
+});
+
+test('manual light starts on selection and survives navigation without moving controls', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -651,20 +718,25 @@ test('manual light is immediate and survives navigation without moving the downl
   const canvas = await page.locator('.plasma-landing canvas').elementHandle();
   await page.evaluate(() => document.fonts.ready);
   const follow = page.getByRole('button', { name: 'Follow' });
-  for (const [name, color] of [
-    ['Night', 'rgb(66, 104, 88)'],
-    ['Day', 'rgb(66, 102, 76)'],
-    ['Dawn', 'rgb(121, 83, 100)'],
-    ['Midnight', 'rgb(50, 78, 105)'],
-  ] as const) {
-    await light.selectOption(name);
-    // Read the first frame without auto-retrying through a delayed transition.
-    expect(await follow.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(color);
-  }
+  await light.selectOption('Day');
+  await expect(follow).toHaveCSS('background-color', 'rgb(66, 102, 76)');
+  // Read inside one browser task, before any queued animation frame can run.
+  const first = await light.evaluate((el: HTMLSelectElement) => {
+    el.value = 'Midnight';
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return getComputedStyle(document.querySelector('.row button')!).backgroundColor;
+  });
+  expect(first).not.toBe('rgb(66, 102, 76)');
+  expect(first).not.toBe('rgb(50, 78, 105)');
+  await expect(follow).toHaveCSS('background-color', 'rgb(50, 78, 105)');
   await page.getByRole('link', { name: 'Downloads' }).click();
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
   await light.selectOption('Dawn');
+  await expect(page.locator('.downloads .primary')).toHaveCSS(
+    'background-color',
+    'rgb(121, 83, 100)',
+  );
   expect(
     await page
       .locator('.switches [aria-pressed="true"], .downloads .primary')
@@ -681,18 +753,21 @@ test('manual light is immediate and survives navigation without moving the downl
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1280, 820, 390]) {
     await page.setViewportSize({ width, height: 800 });
-    const back = await page.getByRole('link', { name: /Garden/ }).boundingBox();
-    const lighting = await light.boundingBox();
-    expect(back?.x).toBe(20);
-    expect(lighting!.x + lighting!.width).toBeGreaterThan(width - 40);
-    expect(back!.x + back!.width).toBeLessThan(lighting!.x);
+    const back = await page.getByRole('link', { name: 'Home', exact: true }).boundingBox();
+    const icon = await page.getByRole('link', { name: /GitHub/ }).boundingBox();
+    expect(icon!.x + icon!.width).toBe(width - 20);
+    expect(back!.x + back!.width).toBe(icon!.x - 6);
+    if (width === 390) await expect(light).toHaveCount(0);
+    else expect((await light.boundingBox())!.y).toBe(740);
     const bounds = await controls();
-    for (const name of ['Home', 'Installer', 'OS']) {
+    for (const name of ['App', 'Installer', 'OS']) {
       await page.getByRole('button', { name, exact: true }).click();
       expect(await controls()).toEqual(bounds);
     }
   }
-  await page.getByRole('link', { name: /Garden/ }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(light).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
 });

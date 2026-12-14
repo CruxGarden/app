@@ -8,6 +8,7 @@ uniform float qt_Opacity;
 uniform float clockTime;
 uniform float rear;
 uniform float dawn;
+uniform vec2 sunlight;
 uniform float framing;
 uniform float bloom;
 uniform float travel;
@@ -221,8 +222,8 @@ void main(){
     // parallax as the UI recedes for idle exploration.
     stillness=smoothstep(.0,1.,lamp.w);
     vec2 q=(qt_TexCoord0-.5)*vec2(resolution.x/resolution.y,-1.);
-    day=smoothstep(.17,.99,dawn);
-    gold=smoothstep(.015,.43,dawn)*(1.-smoothstep(.44,.92,dawn));
+    day=sunlight.x;
+    gold=sunlight.y;
     jade=mix(vec3(.42,.96,.84),vec3(.50,1.,.88),day);
     vec3 pearlSky=mix(vec3(.47,.41,.84),vec3(1.,.46,.61),smoothstep(.07,.36,dawn));
     pearlSky=mix(pearlSky,vec3(1.,.79,.68),smoothstep(.48,.76,dawn));

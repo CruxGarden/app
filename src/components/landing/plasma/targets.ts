@@ -4,7 +4,7 @@ const os = '0.2.0-alpha.39';
 const fedora = 'fedora-preview-4';
 export const products = {
   os: { label: 'OS', title: 'Crux Garden OS', version: os, tag: 'os-v' + os },
-  home: { label: 'Home', title: 'Crux Garden Home', version: '0.1.50', tag: fedora },
+  home: { label: 'App', title: 'Crux Garden App', version: '0.1.50', tag: fedora },
   installer: { label: 'Installer', title: 'OS Installer', version: '0.1.37', tag: fedora },
 };
 export type Product = keyof typeof products;
@@ -60,12 +60,31 @@ export async function detect(browser: Browser): Promise<Arch | undefined> {
     return 'x86_64';
 }
 
-export function desktopHint(agent: string) {
-  if (/Mobile|Android|iPhone|iPad/i.test(agent))
-    return 'Choose a Fedora 44 computer for this download.';
-  if (/Windows/i.test(agent))
-    return 'This RPM runs on Fedora 44. On Windows, try the OS in a virtual machine.';
-  if (/Macintosh/i.test(agent))
-    return 'This RPM runs on Fedora 44. On Mac, try the OS in a virtual machine.';
-  return 'Check that your computer runs Fedora 44 before installing.';
+// The OS image matches the destination. The desktop app and the USB
+// helper must run on the host. Keep these selections independent.
+export const machines = {
+  apple: { label: 'macOS · Apple silicon', arch: 'arm64' },
+  intel: { label: 'macOS · Intel', arch: 'x86_64' },
+  windows: { label: 'Windows · Intel or AMD', arch: 'x86_64' },
+  winarm: { label: 'Windows · ARM64', arch: 'arm64' },
+  x86_64: { label: 'Linux PC · Intel or AMD', arch: 'x86_64' },
+  arm64: { label: 'Linux or ARM board · ARM64', arch: 'arm64' },
+} as const;
+export type Machine = keyof typeof machines;
+export const hosts = {
+  mac: 'macOS',
+  windows: 'Windows',
+  x86_64: 'Fedora 44 · Intel or AMD',
+  arm64: 'Fedora 44 · ARM64',
+};
+export type Host = keyof typeof hosts;
+
+export function suggest(agent: string, arch?: Arch): { machine: Machine; host: Host } {
+  if (!/Mobile|Android|iPhone|iPad/i.test(agent)) {
+    if (/Macintosh/i.test(agent))
+      return { machine: arch === 'x86_64' ? 'intel' : 'apple', host: 'mac' };
+    if (/Windows/i.test(agent))
+      return { machine: arch === 'arm64' ? 'winarm' : 'windows', host: 'windows' };
+  }
+  return { machine: arch ?? 'x86_64', host: arch ?? 'x86_64' };
 }

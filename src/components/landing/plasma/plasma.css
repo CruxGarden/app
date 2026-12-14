@@ -202,25 +202,40 @@
     display: flex;
     position: absolute;
     z-index: 2;
+    justify-content: flex-end;
     top: max(18px, env(safe-area-inset-top));
+    left: max(20px, env(safe-area-inset-left));
     right: max(20px, env(safe-area-inset-right));
     gap: 6px;
   }
-  nav button {
+  .scene-controls {
+    display: flex;
+    gap: 6px;
+    z-index: 2;
+    position: fixed;
+    left: max(20px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .scene-controls button {
     width: 42px;
   }
   .garden-link {
     display: grid;
-    align-items: center;
-    padding-inline: 16px;
+    place-items: center;
+    min-width: 7em;
+    padding-inline: 12px;
     border-radius: 30px;
     text-decoration: none;
+  }
+  .garden-link.github-link {
+    min-width: 42px;
+    padding: 0;
   }
   .garden-link:focus-visible {
     outline: 2px solid white;
     outline-offset: 3px;
   }
-  nav button,
+  .scene-controls button,
   .garden-link,
   select {
     height: 42px;
@@ -266,7 +281,7 @@
     outline: 2px solid white;
     outline-offset: 3px;
   }
-  nav button:focus-visible {
+  .scene-controls button:focus-visible {
     outline-color: white;
   }
   svg {

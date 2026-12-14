@@ -1,11 +1,4 @@
 .plasma-landing[data-downloads] {
-  nav {
-    left: max(20px, env(safe-area-inset-left));
-  }
-  .garden-link {
-    margin-right: auto;
-    white-space: nowrap;
-  }
   main {
     display: grid;
     grid-template-columns: 1fr min(46%, 440px);
@@ -62,6 +55,7 @@
     }
     button[aria-pressed='true'],
     .primary {
+      width: 100%;
       background: var(--accept);
     }
     h2 {
@@ -100,6 +94,7 @@
       outline-offset: 3px;
     }
     .primary {
+      width: 100%;
       display: flex;
       gap: 10px;
       align-items: center;

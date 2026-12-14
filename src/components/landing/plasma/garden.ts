@@ -91,6 +91,7 @@ export function garden(el: HTMLCanvasElement) {
     size = 0,
     center = [0.5, 0.5],
     prev = -1;
+  let previousLight: Light | undefined;
   function free(layer?: Layer) {
     if (layer) {
       gl.deleteFramebuffer(layer.f);
@@ -115,9 +116,10 @@ export function garden(el: HTMLCanvasElement) {
   function draw(sec: number, light: Light, paused: boolean) {
     const { level: tone, morning, midnight, bearing } = light;
     const a = (sec * Math.PI) / 16;
-    if (prev < 0 || sec - prev >= 1 / 24 || paused) {
+    if (light !== previousLight || prev < 0 || sec - prev >= 1 / 24 || paused) {
       const args = {
         qt_Opacity: 1,
+        sunlight: [light.sun, light.gold],
         morning,
         midnight,
         bearing,
@@ -132,6 +134,7 @@ export function garden(el: HTMLCanvasElement) {
       };
       layers(far, empty, { ...args, rear: 1 });
       layers(near, far, { ...args, rear: 0 });
+      previousLight = light;
       prev = sec;
     }
     gyro(null, near, {

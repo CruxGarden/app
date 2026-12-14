@@ -1,36 +1,75 @@
 import { useEffect, useState } from 'react';
-import { detect, desktopHint, products, release, type Arch, type Product } from './targets';
+import {
+  detect,
+  hosts,
+  machines,
+  products,
+  release,
+  suggest,
+  type Arch,
+  type Host,
+  type Machine,
+  type Product,
+} from './targets';
 import './downloads.css';
 
-const descriptions = {
-  os: 'Try the interactive Garden in a UEFI virtual machine or install from USB on a spare computer.',
-  home: 'Explore the interactive demo on Fedora 44. Open Settings and choose Play demo for a guided tour.',
-  installer:
-    'Prepare an OS drive from Fedora 44. The Installer verifies the image and opens Disks to write it.',
-};
 const tabs = Object.keys(products) as Product[];
 
 export default function Downloads() {
   const [product, choose] = useState<Product>('os');
   const [hint, setHint] = useState<Arch>();
-  const [manual, setManual] = useState<Arch>();
+  const [destination, setDestination] = useState<Machine>();
+  const [computer, setComputer] = useState<Host>();
   useEffect(() => {
     void detect(navigator).then(setHint);
   }, []);
-  const arch = manual ?? hint ?? 'x86_64';
-  const { file, disk, guide, notes } = release(product, arch);
-  const { version } = products[product];
+  const suggested = suggest(navigator.userAgent, hint);
+  const machine = destination ?? suggested.machine;
+  const host = computer ?? suggested.host;
   const system = product === 'os';
-  const desktop = desktopHint(navigator.userAgent);
-  const warning = ' Writing an image erases the selected drive.';
-  const cautions = {
-    os:
-      (arch === 'arm64'
-        ? 'Check board support first. Direct Mac installs are untested.'
-        : 'Physical hardware and Secure Boot are untested.') + warning,
-    home: desktop,
-    installer: desktop + warning,
+  const mac = machine === 'apple' || machine === 'intel';
+  const windows = machine === 'windows' || machine === 'winarm';
+  const inTesting = host === 'mac' || host === 'windows';
+  const unavailable = !system && inTesting;
+  const arch = machines[machine].arch;
+  const { file, disk, guide, notes } =
+    system || inTesting ? release('os', arch) : release(product, host);
+  const descriptions = {
+    os: mac
+      ? 'Run Crux Garden OS in a virtual machine on your Mac. Choose the chip listed in About This Mac.'
+      : windows
+        ? 'Try Crux Garden OS in a virtual machine on Windows or make a USB drive for a spare PC.'
+        : 'Try Crux Garden OS in a virtual machine or install it from USB on a spare computer.',
+    home: 'Explore the Garden in a window or full screen. Choose Play demo in Settings for a guided tour.',
+    installer:
+      'Create a bootable USB drive. The Installer downloads and verifies Crux Garden OS before you write it.',
   };
+  const warning = 'Writing an image erases the selected drive.';
+  const cautions = {
+    os: mac
+      ? 'Use the ISO as a virtual DVD. Direct installation on a Mac is unsupported.'
+      : (arch === 'arm64'
+          ? 'Check ARM64 UEFI support first. '
+          : 'Physical hardware and Secure Boot are untested. ') + warning,
+    home: inTesting
+      ? 'The ' +
+        hosts[host] +
+        ' app is in testing. The standalone preview is available on Fedora Linux 44.'
+      : 'The app opens as Crux Garden Home on Fedora Linux 44.',
+    installer: inTesting
+      ? 'The ' +
+        hosts[host] +
+        ' installer is in testing. You can download the OS image directly and use a USB writer.'
+      : warning,
+  };
+  function showOS() {
+    // A VM runs on the selected host. A USB drive may boot another machine.
+    if (product === 'home') {
+      if (host === 'mac') setDestination(arch === 'arm64' ? 'apple' : 'intel');
+      if (host === 'windows') setDestination(arch === 'arm64' ? 'winarm' : 'windows');
+    }
+    choose('os');
+  }
   return (
     <section className="downloads" aria-label="Preview downloads">
       <title>Downloads · Crux Garden</title>
@@ -41,8 +80,6 @@ export default function Downloads() {
           </button>
         ))}
       </div>
-      {/* Measure the longest copy at the current font and width. Hidden
-          variants stay out of the reading order and never contain controls. */}
       <div className="choices-copy" aria-live="polite" aria-atomic="true">
         {tabs.map((key) => (
           <div key={key} aria-hidden={key !== product}>
@@ -51,30 +88,55 @@ export default function Downloads() {
           </div>
         ))}
       </div>
-      <label htmlFor="processor">
-        Target processor
-        {hint && !manual ? ' · suggested' : ''}
+      <label htmlFor="platform">
+        {system
+          ? 'Where will you run the OS?'
+          : product === 'home'
+            ? 'Run the app on'
+            : 'Prepare the USB drive on'}
       </label>
       <div className="lighting">
-        <select id="processor" value={arch} onChange={(e) => setManual(e.target.value as Arch)}>
-          <option value="x86_64">Intel or AMD (x86-64)</option>
-          <option value="arm64">ARM64{system ? ' (UEFI)' : ' (aarch64)'}</option>
+        <select
+          id="platform"
+          value={system ? machine : host}
+          onChange={(e) =>
+            system ? setDestination(e.target.value as Machine) : setComputer(e.target.value as Host)
+          }
+        >
+          {system
+            ? Object.entries(machines).map(([key, { label }]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))
+            : Object.entries(hosts).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
         </select>
         <svg aria-hidden="true" viewBox="0 0 16 16">
           <path d="M3.5 6 8 10.5 12.5 6" />
         </svg>
       </div>
-      <a className="primary" href={file}>
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
-        </svg>
-        Download {system ? 'ISO' : products[product].label + ' RPM'}
-      </a>
-      <div className="choices-copy">
+      {unavailable ? (
+        <button className="primary" onClick={showOS}>
+          {product === 'home' ? 'Try the OS in a virtual machine' : 'View OS images'}
+        </button>
+      ) : (
+        <a className="primary" href={file}>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+          </svg>
+          Download {system ? 'ISO' : products[product].label + ' RPM'}
+        </a>
+      )}
+      <div className="choices-copy" aria-live="polite">
         {tabs.map((key) => (
           <div key={key} aria-hidden={key !== product}>
             {key === 'os' &&
-              (disk ? (
+              !mac &&
+              (system && disk ? (
                 <a className="disk" href={disk}>
                   Direct disk image (.raw.zst)
                 </a>
@@ -86,8 +148,8 @@ export default function Downloads() {
         ))}
       </div>
       <footer>
-        <a href={guide}>Verify and install</a>
-        <a href={notes}>Preview {version} ↗</a>
+        <a href={guide}>{unavailable ? 'OS installation guide' : 'Verify and install'}</a>
+        <a href={notes}>{unavailable ? 'OS preview' : 'Preview ' + products[product].version} ↗</a>
       </footer>
     </section>
   );
