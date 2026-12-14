@@ -73,16 +73,13 @@ export default function Landing({ subscribed = false }: { subscribed?: boolean }
   useEffect(() => {
     if (subscribed && !reset) rememberSubscribed();
   }, [subscribed, reset]);
-  if (location.hash === '#downloads')
-    return (
-      <PlasmaLanding key="downloads" downloads>
-        <Downloads />
-      </PlasmaLanding>
-    );
+  const downloads = location.hash === '#downloads';
   if (location.hash === '#download') return <Download />;
   return (
-    <PlasmaLanding>
-      {answered ? (
+    <PlasmaLanding downloads={downloads}>
+      {downloads ? (
+        <Downloads />
+      ) : answered ? (
         <p role="status">{SUBSCRIBED_MESSAGE}</p>
       ) : (
         <form

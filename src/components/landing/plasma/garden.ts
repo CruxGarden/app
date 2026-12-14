@@ -1,3 +1,4 @@
+import type { Light } from './lighting';
 import { sceneResolution } from './resolution';
 import forest from './garden.frag?raw';
 import orb from './gyro.frag?raw';
@@ -111,12 +112,15 @@ export function garden(el: HTMLCanvasElement) {
     far = buffer(Math.ceil(forest.width / 4), Math.ceil(forest.height / 4));
     near = buffer(forest.width, forest.height);
   }
-  function draw(sec: number, tone: number, morning: number, paused: boolean, changing: boolean) {
+  function draw(sec: number, light: Light, paused: boolean) {
+    const { level: tone, morning, midnight, bearing } = light;
     const a = (sec * Math.PI) / 16;
-    if (prev < 0 || sec - prev >= 1 / 24 || paused || changing) {
+    if (prev < 0 || sec - prev >= 1 / 24 || paused) {
       const args = {
         qt_Opacity: 1,
         morning,
+        midnight,
+        bearing,
         dawn: tone,
         framing: 0,
         clockTime: sec * 0.75,

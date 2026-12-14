@@ -1,5 +1,5 @@
 import { canRenderPlasma } from '@/lib/graphics';
-import { lighting, smooth, transition, type Light, type Lighting } from './lighting';
+import { lighting, type Lighting } from './lighting';
 import type { garden } from './garden';
 
 // One animation clock drives Gyro and the surrounding forest. Local daylight
@@ -10,20 +10,18 @@ export function mountScene(
   mark: HTMLElement,
   onAvailable: (available: boolean) => void,
 ) {
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   let renderer: ReturnType<typeof garden> | undefined;
   let mode: Lighting = 'Auto',
     paused = true;
   let loading = false,
     disposed = false,
     failed = false;
-  let light = lighting(mode, new Date()),
-    blend: { from: Light; elapsed: number } | undefined;
+  let light = lighting(mode, new Date());
   let animation = 0,
     last = 0,
     sec = 0,
-    dirty = true,
-    prev = -1;
+    dirty = true;
+  const midnight = root.querySelector<HTMLElement>('.sky-midnight')!;
   const rose = root.querySelector<HTMLElement>('.sky-rose')!;
   const amber = root.querySelector<HTMLElement>('.sky-amber')!;
   const day = root.querySelector<HTMLElement>('.sky-day')!;
@@ -61,12 +59,17 @@ export function mountScene(
     event.preventDefault();
     fallback();
   }
-  function poster(tone: Light) {
-    const mist = smooth(tone.level / 0.45),
-      warm = mist * (1 - tone.rose);
-    amber.style.opacity = String(warm);
-    rose.style.opacity = String(warm < 1 ? (mist * tone.rose) / (1 - warm) : 0);
-    day.style.opacity = String(smooth((tone.level - 0.45) / 0.55));
+  function illuminate() {
+    light = lighting(mode, new Date());
+    for (const [token, value] of Object.entries(light.surfaces)) {
+      root.style.setProperty(token, value);
+    }
+    // Only neighboring lights overlap. Day is the top layer and fades
+    // over a fully opaque Dawn or Twilight, never over the base Night.
+    midnight.style.opacity = String(light.midnight);
+    amber.style.opacity = String(light.day && light.twilight ? 1 : light.twilight);
+    rose.style.opacity = String(light.day && light.dawn ? 1 : light.dawn);
+    day.style.opacity = String(light.day);
   }
   function queue() {
     if (!animation && !document.hidden) animation = requestAnimationFrame(frame);
@@ -80,21 +83,6 @@ export function mountScene(
     if (document.hidden) return;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
-    const target = lighting(mode, new Date());
-    const changing = !!blend;
-    if (blend && !reduced.matches) {
-      blend.elapsed += dt;
-      light = transition(blend.from, target, blend.elapsed);
-      if (light === target) blend = undefined;
-    } else {
-      light = target;
-      blend = undefined;
-    }
-    const tone = smooth(light.level);
-    if (prev !== tone) {
-      root.style.setProperty('--sun', tone * 100 + '%');
-      prev = tone;
-    }
     if (dirty) {
       dirty = false;
       const r = mark.getBoundingClientRect();
@@ -128,20 +116,20 @@ export function mountScene(
     if (renderer) {
       if (!paused) sec += dt;
       try {
-        renderer.draw(sec, tone, light.rose, paused, changing);
+        renderer.draw(sec, light, paused);
         if (!root.dataset.rendered) root.dataset.rendered = 'yes';
       } catch {
         fallback();
       }
     }
-    if (!renderer) poster(light);
-    if ((renderer && !paused) || blend) queue();
+    if (renderer && !paused) queue();
     else last = 0;
   }
   function visibility() {
     cancelAnimationFrame(animation);
     animation = 0;
     last = 0;
+    if (!document.hidden) illuminate();
     invalidate();
   }
   const resize = new ResizeObserver(invalidate);
@@ -161,18 +149,23 @@ export function mountScene(
   canvas.addEventListener('webglcontextrestored', restored);
   document.addEventListener('visibilitychange', visibility);
   const timer = window.setInterval(() => {
-    if (mode === 'Auto' && (paused || !renderer)) queue();
+    if (mode === 'Auto' && !document.hidden) {
+      illuminate();
+      queue();
+    }
   }, 5000);
-  invalidate();
   return {
-    update(next: Lighting, still: boolean) {
-      if (next !== mode) {
-        mode = next;
-        blend = { from: light, elapsed: 0 };
-      }
+    update(next: Lighting, still: boolean, downloads: boolean) {
+      mode = next;
       paused = still;
       if (!paused) void start();
-      queue();
+      if (!downloads) root.scrollTop = 0;
+      illuminate();
+      // A manual preset samples its destination directly. Repaint the forest
+      // as well as Gyro, even while playback is paused.
+      cancelAnimationFrame(animation);
+      dirty = true;
+      frame(performance.now());
     },
     dispose() {
       disposed = true;

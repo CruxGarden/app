@@ -16,6 +16,8 @@ uniform vec4 weather;
 uniform vec4 lamp;
 uniform sampler2D farField;
 uniform float morning;
+uniform float midnight;
+uniform float bearing;
 vec3 blush;
 
 // A forest of chiral membranes, growing in a green-black void.
@@ -272,18 +274,22 @@ void main(){
     float shade=gauss(length((q-vec2(-.51,.13))*vec2(2.92,3.4)));
     float lap=gauss(length((q-vec2(.66,-.12))*vec2(3.1,2.64)));
     float fleck=noise(vault*vec2(18.,4.)+fold*1.74+drift*.31);
-    float pool=(.74+.35*sift+.22*fleck)*sun;
-    vec3 nocturne=fog;
+    float pool=(.74+.35*sift+.22*fleck)*sun*(1.-.20*bearing*bearing);
+    // Moonlight reaches the mist, leaving the pearl and petals iridescent.
+    vec3 lunar=vec3(.276,.563,1.132)*fog.g;
+    lunar+=vec3(.005,.009,.031)*(.36+.64*sift)*key*(.43+.45*mist);
+    vec3 nocturne=mix(fog,lunar,midnight);
     fog=fog*.31+vec3(.014,.106,.096)*(.38+mist);
     fog+=vec3(.107,.435,.171)*pool*(.36+.93*veilFog);
     fog+=vec3(.77,.55,.225)*key*pool*(.48+.81*clearing);
     fog+=vec3(.16,.255,.051)*lap*pool;
     fog+=vec3(.02,.12,.122)*(1.-key)*sift;
     fog*=1.-.32*shade*max(framing,0.);
+    fog+=vec3(.21,.15,.067)*sun*gauss(length((q-vec2(.37*bearing,.34))*vec2(2.2,3.6)))*(.4+clearing);
     fog=mix(nocturne,fog,day);
     // The travelling break in the canopy rises behind successive layers.
     vec2 source=vec2(-.035+.154*dawn,.035+.46*smoothstep(.02,.84,dawn));
-    source+=gold*vec2(-.15,.03);
+    source+=gold*vec2(.24-.44*morning,.03);
     vec2 fromLight=q-source;
     float core=gauss(length(fromLight*vec2(3.3,4.85)));
     float halo=gauss(length(fromLight*vec2(1.46,2.18)));
@@ -434,7 +440,7 @@ void main(){
         mistLight+=density*light*opacity;
     }
     float scatter=mistLight*.017*lamp.z;
-    c+=jade*scatter*(.69+.36*mist+.32*veilFog);
+    c+=mix(jade,vec3(.29,.63,.84),.86*midnight)*scatter*(.69+.36*mist+.32*veilFog);
     illuminate(nearPoint,3.3);
     vec3 understory=c;
     float softness=lamp.w*.010;
@@ -457,12 +463,13 @@ void main(){
     illuminate(foreground,1.91);
     c=stalk(c,foreground-vec2(-1.95-lamp.w,2.23),7.,.14,-.11,.066,.06);
     // Mist catches diffuse light to the right of the canopy opening.
-    float airborne=gauss(length((q-vec2(.55,.24))*vec2(2.75,2.46)));
+    float airborne=gauss(length((q-vec2(mix(-.55,.55,morning),.24))*vec2(2.75,2.46)));
     c+=gold*(.55+.45*morning)*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
        *(.10+.11*mist+.08*veilFog);
     float humidity=mist*.37+.43*veilFog;
-    c+=vec3(.012,.058,.048)*humidity*(.11+.72*hazeTop);
+    c+=mix(vec3(.012,.058,.048),vec3(.009,.023,.055),midnight)*humidity*(.11+.72*hazeTop);
     c*=1.-mix(.64,.48,day)*smoothstep(.31,1.15,length(q*vec2(.91,1.45)));
+    c*=1.-midnight*.085;
     c+=(hash(gl_FragCoord.xy)-.5)*.010;
     fragColor=vec4(c,1.)*qt_Opacity;
 }
