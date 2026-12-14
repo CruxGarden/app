@@ -203,6 +203,7 @@
     position: absolute;
     z-index: 2;
     top: max(18px, env(safe-area-inset-top));
+    left: max(20px, env(safe-area-inset-left));
     right: max(20px, env(safe-area-inset-right));
     gap: 6px;
   }
@@ -215,6 +216,10 @@
     padding-inline: 16px;
     border-radius: 30px;
     text-decoration: none;
+  }
+  .garden-link:first-child {
+    margin-right: auto;
+    white-space: nowrap;
   }
   .garden-link:focus-visible {
     outline: 2px solid white;
@@ -292,6 +297,25 @@
     }
     .row button {
       padding-inline: 18px;
+    }
+  }
+  @media (max-width: 420px) {
+    nav {
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .garden-link {
+      padding-inline: clamp(6px, 10vw - 26px, 16px);
+      font-size: 14px;
+    }
+    nav select {
+      padding-inline: 10px 30px;
+      font-size: 14px;
+    }
+    nav .lighting svg {
+      right: 9px;
     }
   }
   @media (max-width: 500px) and (max-height: 675px) {

@@ -50,7 +50,18 @@ export default function PlasmaLanding({
         <div className="sky sky-day" />
         <canvas ref={canvas} />
       </div>
-      <nav aria-label="Garden settings">
+      <nav aria-label="Garden">
+        {!downloads && (
+          <a
+            className="garden-link"
+            href="https://github.com/CruxGarden"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Crux Garden on GitHub (opens in a new tab)"
+          >
+            GitHub
+          </a>
+        )}
         <Link className="garden-link" to={downloads ? '/' : '/#downloads'}>
           {downloads ? '← Garden' : 'Downloads'}
         </Link>

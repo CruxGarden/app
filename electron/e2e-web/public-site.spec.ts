@@ -61,6 +61,9 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Crux Garden', exact: true })).toBeVisible();
     await expect(page.getByText('From the Cloud to the Garden', { exact: true })).toBeVisible();
+    const github = page.getByRole('link', { name: /GitHub/ });
+    await expect(github).toHaveAttribute('href', 'https://github.com/CruxGarden');
+    await expect(github).toHaveAttribute('target', '_blank');
     await expect(page.getByRole('link', { name: 'Downloads' })).toHaveAttribute(
       'href',
       '/#downloads',
@@ -106,6 +109,16 @@ test.describe('public site', () => {
     await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeInViewport();
     await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toBeInViewport();
     await page.screenshot({ path: 'e2e-web/.results/public-entry-mobile.png' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => document.fonts.ready);
+    const github = page.getByRole('link', { name: /GitHub/ });
+    await expect(github).toBeInViewport();
+    const nav = page.getByRole('navigation', { name: 'Garden', exact: true });
+    expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
+    await page.getByRole('link', { name: 'Downloads' }).click();
+    await expect(github).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '← Garden' })).toBeInViewport();
   });
 
   test('Plans: Free has no domain line, Gardener does; billing return pages read right', async ({
