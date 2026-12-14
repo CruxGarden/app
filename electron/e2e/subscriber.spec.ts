@@ -28,7 +28,7 @@ test('a subscriber signs in with no keys, creates with included AI and keeps the
     );
     await wizard.getByRole('button', { name: 'Continue', exact: true }).click();
     await wizard.getByRole('button', { name: 'Keep the default', exact: true }).click();
-    await wizard.getByRole('button', { name: 'Not now', exact: true }).click();
+    await wizard.getByRole('button', { name: 'Go to Garden Home instead', exact: true }).click();
     await page.getByRole('button', { name: 'Add Crux' }).click();
     await page.getByRole('button', { name: /^Blank/ }).click();
     await page.getByLabel('What do you want to make?').fill('Make a simple home page');
@@ -156,7 +156,7 @@ test('an explicit manual-only choice survives paid sign-in, refresh and restart'
     await expect(page.getByTestId('setup-summary').locator('[data-summary="ai"]')).toHaveText(
       'By hand',
     );
-    await wizard.getByRole('button', { name: 'Not now', exact: true }).click();
+    await wizard.getByRole('button', { name: 'Go to Garden Home instead', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Add Crux', exact: true })).toBeVisible({
       timeout: 60_000,
     });

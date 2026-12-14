@@ -2,7 +2,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 import { launchApp } from './launch';
 import { startMockApi } from './api-mock';
 import { enterGarden } from './multi-crux-helpers';
-import { showPane, chooseSettingsSection } from './panel-helpers';
+import { showPane, chooseSettingsSection, revealOptionsFor } from './panel-helpers';
 import { connectAccount } from './journeys/journey-helpers';
 import { openSetupWizard } from './setup-helpers';
 
@@ -148,7 +148,7 @@ test.describe('customer review: plans, attention, composer and disk use', () => 
       );
       await wizard.getByRole('button', { name: 'Continue', exact: true }).click();
       await wizard.getByRole('button', { name: 'Keep the default', exact: true }).click();
-      await wizard.getByRole('button', { name: 'Not now', exact: true }).click();
+      await wizard.getByRole('button', { name: 'Go to Garden Home instead', exact: true }).click();
       await page.getByRole('button', { name: 'Add Crux' }).click();
       await page.getByRole('button', { name: /^Blank/ }).click();
       await page.getByPlaceholder('My Crux').fill('Allowance check');
@@ -183,6 +183,7 @@ test.describe('customer review: plans, attention, composer and disk use', () => 
       const settings = await showPane(page, 'Settings');
       await chooseSettingsSection(page, 'Garden and backups');
       const disk = settings.getByTestId('disk-usage');
+      await revealOptionsFor(disk);
       await expect(disk).toContainText('Project Folders', { timeout: 30_000 });
       await expect(disk).toContainText('Blob Store');
       await expect(disk).toContainText('on this computer');
