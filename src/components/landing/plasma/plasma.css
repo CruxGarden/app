@@ -24,10 +24,11 @@
     color-scheme: dark;
     letter-spacing: normal;
     margin: 0;
-    color: #edf7ec;
+    color: var(--ink);
     font:
       400 16px Outfit,
       sans-serif;
+    --frost: color-mix(in srgb, var(--panel) 94%, transparent);
     --diam: min(38svh, 64vw, 420px);
     --gap: clamp(14px, 3.6svh, 48px);
   }
@@ -54,6 +55,9 @@
   .sky {
     opacity: 0;
   }
+  .sky-midnight {
+    --poster: url(./wide-midnight.webp);
+  }
   .sky-rose {
     --poster: url(./wide-dawn.webp);
   }
@@ -69,6 +73,9 @@
   @media (max-aspect-ratio: 4/5) {
     & {
       --poster: url(./mobile-night.webp);
+    }
+    .sky-midnight {
+      --poster: url(./mobile-midnight.webp);
     }
     .sky-rose {
       --poster: url(./mobile-dawn.webp);
@@ -120,7 +127,7 @@
   .signup {
     margin-top: clamp(24px, 5.2svh, 58px);
     width: min(442px, 100%);
-    background: var(--panel);
+    background: var(--frost);
     color: var(--ink);
     padding: 22px 24px 24px;
     border-radius: 30px;
@@ -140,6 +147,10 @@
     background: var(--field);
     border-radius: 50px;
     align-items: center;
+  }
+  /* Match controls to the same frame as the panel and WebGL lighting. */
+  :is(a, button, input, select) {
+    transition: none;
   }
   input,
   button {
@@ -183,7 +194,7 @@
   }
   .row button {
     background: var(--accept);
-    color: #f4fff4;
+    color: var(--ink);
     height: 42px;
     padding-inline: 24px;
   }
@@ -213,14 +224,14 @@
   .garden-link,
   select {
     height: 42px;
-    color: #f1fff6;
-    background: #0b241ed9;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--field) 90%, transparent);
     backdrop-filter: blur(14px);
   }
   .lighting {
     position: relative;
     display: flex;
-    color: #f1fff6;
+    color: var(--ink);
   }
   .lighting svg {
     position: absolute;
@@ -233,7 +244,6 @@
     stroke-width: 1.8;
   }
   select {
-    background-color: #0b241ed9;
     -webkit-appearance: none;
     appearance: none;
     border: none;
@@ -267,13 +277,6 @@
     fill: none;
     width: 21px;
     height: 21px;
-  }
-  & {
-    --panel: color-mix(in srgb, #15332fef, #365947ef var(--sun, 0%));
-    --field: color-mix(in srgb, #071e1be6, #193c30e6 var(--sun, 0%));
-    --accept: color-mix(in srgb, #406757, #386250 var(--sun, 0%));
-    --ink: #f6fff8;
-    --sub: #d0e6d9;
   }
   @media (max-width: 500px) {
     .signup {

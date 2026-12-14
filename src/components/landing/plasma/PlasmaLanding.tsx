@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { choices, type Lighting } from './lighting';
 import { mountScene } from './scene';
@@ -24,7 +24,7 @@ export default function PlasmaLanding({
   const [choice, setChoice] = useState<Lighting>('Auto');
   const [paused, setPaused] = useState(startsStill);
   const [animated, setAnimated] = useState(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion:reduce)');
     const change = () => setPaused(startsStill());
     motion.addEventListener('change', change);
@@ -35,11 +35,16 @@ export default function PlasmaLanding({
       scene.current = null;
     };
   }, []);
-  useEffect(() => scene.current?.update(choice, paused), [choice, paused]);
+  // Re-anchor the same canvas before paint when the layout changes.
+  useLayoutEffect(
+    () => scene.current?.update(choice, paused, downloads),
+    [choice, paused, downloads],
+  );
   const action = paused ? 'Play animation' : 'Pause animation';
   return (
     <div className="plasma-landing" data-downloads={downloads || undefined} ref={root}>
       <div className="canopy" aria-hidden="true">
+        <div className="sky sky-midnight" />
         <div className="sky sky-rose" />
         <div className="sky sky-amber" />
         <div className="sky sky-day" />

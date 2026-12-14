@@ -242,23 +242,31 @@ test('public Gardens load another page on demand and preserve results on refusal
 
 test('the garden can hold any light, pause and return to local time', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.setFixedTime(new Date(2026, 11, 13, 12));
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 30));
   await page.goto('/');
   const select = page.getByRole('combobox', { name: 'Garden lighting' });
   await expect(select).toHaveValue('Auto');
-  await expect(select.locator('option')).toHaveText(['Auto', 'Dawn', 'Day', 'Twilight', 'Night']);
+  await expect(select.locator('option')).toHaveText([
+    'Auto',
+    'Dawn',
+    'Day',
+    'Twilight',
+    'Night',
+    'Midnight',
+  ]);
   const landing = page.locator('.plasma-landing');
-  const level = () =>
-    landing.evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--sun')));
   for (const [choice, expected] of [
-    ['Dawn', 41],
-    ['Day', 100],
-    ['Twilight', 41],
-    ['Night', 0],
-    ['Auto', 100],
+    ['Dawn', '#513e49'],
+    ['Day', '#405942'],
+    ['Twilight', '#514439'],
+    ['Night', '#18352f'],
+    ['Midnight', '#112236'],
+    ['Auto', '#405942'],
   ] as const) {
     await select.selectOption(choice);
-    await expect.poll(async () => Math.round(await level())).toBe(expected);
+    expect(
+      await landing.evaluate((el) => getComputedStyle(el).getPropertyValue('--panel').trim()),
+    ).toBe(expected);
   }
   await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
   await expect(page.locator('audio')).toHaveCount(0);
@@ -284,6 +292,8 @@ test('phones defer WebGL until Play and keep working without acceleration', asyn
   await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  await select.selectOption('Midnight');
+  await expect(page.locator('.sky-midnight')).toHaveCSS('opacity', '1');
   await select.selectOption('Twilight');
   await expect(page.locator('.sky-amber')).toHaveCSS('opacity', '1');
   await select.selectOption('Dawn');
@@ -629,4 +639,60 @@ test('public previews follow the target machine and keep the signup separate', a
   await expect(page.getByRole('link', { name: 'Verify and install' })).toBeVisible();
   await page.getByRole('link', { name: /Garden/ }).click();
   await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
+});
+
+test('manual light is immediate and survives navigation without moving the download controls', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const light = page.getByLabel('Garden lighting');
+  const canvas = await page.locator('.plasma-landing canvas').elementHandle();
+  await page.evaluate(() => document.fonts.ready);
+  const follow = page.getByRole('button', { name: 'Follow' });
+  for (const [name, color] of [
+    ['Night', 'rgb(66, 104, 88)'],
+    ['Day', 'rgb(66, 102, 76)'],
+    ['Dawn', 'rgb(121, 83, 100)'],
+    ['Midnight', 'rgb(50, 78, 105)'],
+  ] as const) {
+    await light.selectOption(name);
+    // Read the first frame without auto-retrying through a delayed transition.
+    expect(await follow.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(color);
+  }
+  await page.getByRole('link', { name: 'Downloads' }).click();
+  await expect(light).toHaveValue('Midnight');
+  expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
+  await light.selectOption('Dawn');
+  expect(
+    await page
+      .locator('.switches [aria-pressed="true"], .downloads .primary')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)),
+  ).toEqual(['rgb(121, 83, 100)', 'rgb(121, 83, 100)']);
+  await light.selectOption('Midnight');
+  const controls = () =>
+    page.locator('.downloads, .switches, .primary, .gyro-space').evaluateAll((els) =>
+      els.map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y, width, height];
+      }),
+    );
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1280, 820, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const back = await page.getByRole('link', { name: /Garden/ }).boundingBox();
+    const lighting = await light.boundingBox();
+    expect(back?.x).toBe(20);
+    expect(lighting!.x + lighting!.width).toBeGreaterThan(width - 40);
+    expect(back!.x + back!.width).toBeLessThan(lighting!.x);
+    const bounds = await controls();
+    for (const name of ['Home', 'Installer', 'OS']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      expect(await controls()).toEqual(bounds);
+    }
+  }
+  await page.getByRole('link', { name: /Garden/ }).click();
+  await expect(light).toHaveValue('Midnight');
+  expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
 });

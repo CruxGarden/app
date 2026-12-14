@@ -1,5 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#7db3a3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="12" cy="12" r="10" />
-  <path d="M12 8v8" />
-  <path d="M8 12h8" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1200 -1200 2400 2400">
+  <defs>
+    <radialGradient id="mist">
+      <stop stop-color="#25544d"/>
+      <stop offset="1" stop-color="#071715"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1=".8" x2="1" y2=".2">
+      <stop stop-color="#a4ebd6"/>
+      <stop offset=".18" stop-color="#eed995"/>
+      <stop offset=".48" stop-color="#79e5d4"/>
+      <stop offset=".79" stop-color="#87bde1"/>
+      <stop offset="1" stop-color="#e5af94"/>
+    </linearGradient>
+    <linearGradient id="orbit" gradientUnits="userSpaceOnUse" x1="-700" y1="-700" x2="700" y2="700">
+      <stop stop-color="#8faff2"/>
+      <stop offset=".25" stop-color="#78f7ee"/>
+      <stop offset=".61" stop-color="#86cfbd"/>
+      <stop offset=".88" stop-color="#76bded"/>
+      <stop offset=".965" stop-color="#569892"/>
+    </linearGradient>
+    <linearGradient id="inner" gradientUnits="userSpaceOnUse" x1="-620" y1="620" x2="620" y2="-620">
+      <stop stop-color="#ffd88d"/>
+      <stop offset=".44" stop-color="#8deade"/>
+      <stop offset=".82" stop-color="#79dbef"/>
+      <stop offset=".87" stop-color="#d89dbb"/>
+      <stop offset=".96" stop-color="#5895a1"/>
+    </linearGradient>
+  </defs>
+  <rect x="-1200" y="-1200" width="2400" height="2400" rx="510" fill="url(#mist)"/>
+  <!-- Home at rest. Project the two smaller hoops at 1.104 radians with
+       the same 116-unit step. Draw the near arcs last to keep the weave. -->
+  <g fill="none" stroke-width="105" stroke-linecap="round">
+    <circle r="1042" stroke="url(#rim)"/>
+    <ellipse rx="926" ry="417" transform="rotate(45)" stroke="#569892"/>
+    <ellipse rx="810" ry="365" transform="rotate(-45)" stroke="#5895a1"/>
+    <path d="M-654.78-654.78A926 417 45 0 1 654.78 654.78" stroke="url(#orbit)"/>
+    <path d="M-572.76 572.76A810 365 -45 0 0 572.76-572.76" stroke="url(#inner)"/>
+  </g>
+  <circle r="216" fill="#c5fff4"/>
 </svg>
