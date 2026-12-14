@@ -1,5 +1,4 @@
-import { revealOptionsFor } from './panel-helpers';
-import { togglePanel } from './panel-helpers';
+import { enableAdvancedMode, revealOptionsFor, togglePanel } from './panel-helpers';
 import { test, expect } from '@playwright/test';
 import { launchApp } from './launch';
 import { enterGarden } from './multi-crux-helpers';
@@ -17,6 +16,7 @@ test('Order Desk: orders are numbered, moved by the owner, summarised, and never
   const { app, page } = await launchApp();
   try {
     await enterGarden(page);
+    await enableAdvancedMode(page);
     await page.getByRole('button', { name: 'Add Crux' }).click();
     await page.getByRole('button', { name: /^Order Desk/ }).click();
     await page.getByRole('button', { name: 'Create', exact: true }).click();
@@ -160,6 +160,7 @@ test('Order Desk distinguishes a static test copy from its working Functions and
   try {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await enterGarden(page);
+    await enableAdvancedMode(page);
     await page.getByRole('button', { name: 'Add Crux' }).click();
     await page.getByRole('button', { name: /^Order Desk/ }).click();
     await page.getByRole('button', { name: 'Create', exact: true }).click();

@@ -1,0 +1,307 @@
+@font-face {
+  font-family: Outfit;
+  src: url('/fonts/Outfit-Regular.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+}
+.plasma-landing {
+  .signup-trap {
+    position: absolute;
+    left: -5000px;
+  }
+  canvas {
+    visibility: hidden;
+  }
+  &[data-rendered='yes'] canvas {
+    visibility: visible;
+  }
+  & {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    isolation: isolate;
+    background: #051412;
+    color-scheme: dark;
+    letter-spacing: normal;
+    margin: 0;
+    color: #edf7ec;
+    font:
+      400 16px Outfit,
+      sans-serif;
+    --diam: min(38svh, 64vw, 420px);
+    --gap: clamp(14px, 3.6svh, 48px);
+  }
+  .canopy,
+  canvas,
+  .canopy::after {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .canopy {
+    background: radial-gradient(ellipse at 50% 28%, #264035, #031312 80%);
+  }
+  .canopy::before,
+  .sky {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--poster) no-repeat center var(--poster-y, 0px);
+    background-size: var(--poster-width, 100%) auto;
+  }
+  .sky {
+    opacity: 0;
+  }
+  .sky-rose {
+    --poster: url(./wide-dawn.webp);
+  }
+  .sky-amber {
+    --poster: url(./wide-twilight.webp);
+  }
+  .sky-day {
+    --poster: url(./wide-day.webp);
+  }
+  & {
+    --poster: url(./wide-night.webp);
+  }
+  @media (max-aspect-ratio: 4/5) {
+    & {
+      --poster: url(./mobile-night.webp);
+    }
+    .sky-rose {
+      --poster: url(./mobile-dawn.webp);
+    }
+    .sky-amber {
+      --poster: url(./mobile-twilight.webp);
+    }
+    .sky-day {
+      --poster: url(./mobile-day.webp);
+    }
+  }
+  &[data-rendered='yes'] .sky,
+  &[data-rendered='yes'] .canopy::before {
+    display: none;
+  }
+  .canopy::after {
+    content: '';
+    background: linear-gradient(
+      180deg,
+      #00100814 0%,
+      transparent 34%,
+      #031a1259 62%,
+      #00150e6e 100%
+    );
+  }
+  main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100svh;
+    padding: 64px 18px 48px;
+  }
+  .gyro-space {
+    height: var(--diam);
+    width: var(--diam);
+    flex: none;
+  }
+  h1 {
+    font:
+      400 min(9.3svh, 14.3vw, 110px)/1.06 'Cormorant Garamond',
+      serif;
+    letter-spacing: -0.022em;
+    white-space: nowrap;
+    margin: var(--gap) 0 0;
+    text-shadow: 0 2px 26px #001b15b3;
+  }
+  .signup {
+    margin-top: clamp(24px, 5.2svh, 58px);
+    width: min(442px, 100%);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 22px 24px 24px;
+    border-radius: 30px;
+    box-shadow: 0 18px 54px #03150e21;
+    backdrop-filter: blur(20px);
+    text-align: center;
+  }
+  label {
+    display: block;
+    font-size: 19px;
+    margin-bottom: 16px;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    padding: 5px;
+    background: var(--field);
+    border-radius: 50px;
+    align-items: center;
+  }
+  input,
+  button {
+    appearance: none;
+    font: inherit;
+    color: inherit;
+    border: none;
+    background: none;
+  }
+  input[type='email'] {
+    min-width: 0;
+    flex: 1;
+    width: 1px;
+    padding: 0 4px 0 14px;
+    height: 42px;
+  }
+  input::placeholder {
+    color: var(--sub);
+    opacity: 1;
+  }
+  button {
+    cursor: pointer;
+    border-radius: 32px;
+    display: grid;
+    place-items: center;
+  }
+  button:hover {
+    filter: brightness(1.15);
+  }
+  button:focus-visible,
+  .row:focus-within {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  input:focus {
+    outline: none;
+  }
+  .row button:focus-visible {
+    outline: 2px solid #ecfff4;
+    outline-offset: -4px;
+  }
+  .row button {
+    background: var(--accept);
+    color: #f4fff4;
+    height: 42px;
+    padding-inline: 24px;
+  }
+  nav {
+    display: flex;
+    position: absolute;
+    z-index: 2;
+    top: max(18px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  nav button {
+    width: 42px;
+  }
+  nav button,
+  select {
+    height: 42px;
+    color: #f1fff6;
+    background: #0b241ed9;
+    backdrop-filter: blur(14px);
+  }
+  .lighting {
+    position: relative;
+    display: flex;
+    color: #f1fff6;
+  }
+  .lighting svg {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    stroke-width: 1.8;
+  }
+  select {
+    background-color: #0b241ed9;
+    -webkit-appearance: none;
+    appearance: none;
+    border: none;
+    border-radius: 30px;
+    font: inherit;
+    font-size: 16px;
+    padding: 0 39px 0 16px;
+    cursor: pointer;
+  }
+  @media (forced-colors: active) {
+    select {
+      appearance: auto;
+      padding-inline: 12px;
+    }
+    .lighting svg {
+      display: none;
+    }
+  }
+  select:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+  nav button:focus-visible {
+    outline-color: white;
+  }
+  svg {
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    width: 21px;
+    height: 21px;
+  }
+  & {
+    --panel: color-mix(in srgb, #15332fef, #365947ef var(--sun, 0%));
+    --field: color-mix(in srgb, #071e1be6, #193c30e6 var(--sun, 0%));
+    --accept: color-mix(in srgb, #406757, #386250 var(--sun, 0%));
+    --ink: #f6fff8;
+    --sub: #d0e6d9;
+  }
+  @media (max-width: 500px) {
+    .signup {
+      padding: 20px 16px;
+      border-radius: 26px;
+    }
+    label {
+      font-size: 18px;
+    }
+    main {
+      padding-top: max(84px, calc(env(safe-area-inset-top) + 66px));
+      padding-bottom: 70px;
+    }
+    .row button {
+      padding-inline: 18px;
+    }
+  }
+  @media (max-width: 500px) and (max-height: 675px) {
+    & {
+      --diam: min(32svh, 60vw);
+    }
+    main {
+      padding-bottom: 44px;
+    }
+  }
+  @media (max-height: 520px) {
+    & {
+      --diam: 30svh;
+      --gap: 12px;
+    }
+    main {
+      padding-block: 30px;
+    }
+    .signup {
+      margin-top: 14px;
+      padding: 12px 16px;
+    }
+    label {
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+  }
+}
