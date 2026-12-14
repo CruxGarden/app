@@ -364,17 +364,20 @@ void main(){
         return;
     }
     vec3 c=lens(qt_TexCoord0);
-    // Unresolved glints in the high canopy form faint circles of confusion.
-    for(int i=0;i<2;i++){
-        float k=float(i);
-        vec2 grid=(q+eye.xy*(.045+.036*k)+drift*.021)*vec2(5.1+2.*k)+k*17.4;
-        vec2 cell=floor(grid);
-        vec2 center=.22+.56*vec2(hash(cell+1.7),hash(cell+3.2));
-        float r=hash(cell+2.);
-        float d=length(fract(grid)-center)/(.085+.12*r);
-        float disc=inside(d-.85,.25)+.34*gauss((d-.83)*6.);
-        float glint=smoothstep(.44,.88,r)*(.68+.32*cos(phase+r*51.));
-        c+=disc*glint*(gold*halo*.21*blush+day*high*vec3(.119,.147,.052));
+    // Low sunlight catches the canopy near the eastern or western opening.
+    // The same continuous gold weight fades the discs away by day and night.
+    if(gold>0.){
+        for(int i=0;i<2;i++){
+            float k=float(i);
+            vec2 grid=(q+eye.xy*(.045+.036*k)+drift*.021)*vec2(5.1+2.*k)+k*17.4;
+            vec2 cell=floor(grid);
+            vec2 center=.22+.56*vec2(hash(cell+1.7),hash(cell+3.2));
+            float r=hash(cell+2.);
+            float d=length(fract(grid)-center)/(.085+.12*r);
+            float disc=inside(d-.85,.25)+.34*gauss((d-.83)*6.);
+            float glint=smoothstep(.44,.88,r)*(.68+.32*cos(phase+r*51.));
+            c+=disc*glint*honey*halo*.19;
+        }
     }
     vec2 mid=eye.xy+ray*(5.-eye.z);
     illuminate(mid,5.);
@@ -398,16 +401,20 @@ void main(){
     c*=1.-day*.33*gauss(length((q-vec2(.19*framing,.03))*vec2(3.9,4.)));
     c+=day*vec3(.022,.16,.114)*gauss(length((q-vec2(-.53,.015))*vec2(3.,3.)));
     // Seeds at different depths. Slow closed paths keep the 24-second drift seamless.
-    for(int i=0;i<3;++i){
-        float k=float(i);
-        vec2 grid=(q+eye.xy*.052*(k+1.))*vec2(15.-3.*k,11.-2.*k)+drift*.18+35.7*k;
-        vec2 cell=floor(grid);
-        float rnd=hash(cell+13.);
-        vec2 pos=fract(grid)-.25-.5*vec2(hash(cell+4.),hash(cell+8.));
-        float d=length(pos);
-        float r=.013+.008*k*k;
-        float glow=(day+.53*gold)*(.266+.224*cos(phase*(k+1.)+rnd*37.))*smoothstep(.60,.97,rnd);
-        c+=vec3(1.,.98,.49)*glow*(gauss(d/r)+.17*gauss(d/(r*4.)))*(.86-.13*k);
+    // A little suspended pollen in daylight. Let the night mist stay clear.
+    float pollen=.54*day;
+    if(pollen>0.){
+        for(int i=0;i<3;++i){
+            float k=float(i);
+            vec2 grid=(q+eye.xy*.052*(k+1.))*vec2(15.-3.*k,11.-2.*k)+drift*.18+35.7*k;
+            vec2 cell=floor(grid);
+            float rnd=hash(cell+13.);
+            vec2 pos=fract(grid)-.25-.5*vec2(hash(cell+4.),hash(cell+8.));
+            float d=length(pos);
+            float r=.013+.008*k*k;
+            float glow=pollen*(.266+.224*cos(phase*(k+1.)+rnd*37.))*smoothstep(.60,.97,rnd);
+            c+=vec3(1.,.98,.49)*glow*(gauss(d/r)+.17*gauss(d/(r*4.)))*(.86-.13*k);
+        }
     }
     c*=1.-.53*gauss(length((q-vec2(.23*framing,.04))*vec2(2.4,2.19)));
     if(weather.z>0.){
