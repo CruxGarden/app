@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { choices, type Lighting } from './lighting';
 import { mountScene } from './scene';
 import './plasma.css';
@@ -9,7 +10,13 @@ function startsStill() {
     .matches;
 }
 
-export default function PlasmaLanding({ children }: { children: ReactNode }) {
+export default function PlasmaLanding({
+  children,
+  downloads = false,
+}: {
+  children: ReactNode;
+  downloads?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLDivElement>(null);
@@ -31,7 +38,7 @@ export default function PlasmaLanding({ children }: { children: ReactNode }) {
   useEffect(() => scene.current?.update(choice, paused), [choice, paused]);
   const action = paused ? 'Play animation' : 'Pause animation';
   return (
-    <div className="plasma-landing" ref={root}>
+    <div className="plasma-landing" data-downloads={downloads || undefined} ref={root}>
       <div className="canopy" aria-hidden="true">
         <div className="sky sky-rose" />
         <div className="sky sky-amber" />
@@ -39,6 +46,9 @@ export default function PlasmaLanding({ children }: { children: ReactNode }) {
         <canvas ref={canvas} />
       </div>
       <nav aria-label="Garden settings">
+        <Link className="garden-link" to={downloads ? '/' : '/#downloads'}>
+          {downloads ? '← Garden' : 'Downloads'}
+        </Link>
         {animated && (
           <button
             type="button"
@@ -69,7 +79,7 @@ export default function PlasmaLanding({ children }: { children: ReactNode }) {
       <main>
         <div className="gyro-space" aria-hidden="true" ref={mark} />
         <h1>Crux Garden</h1>
-        <div className="signup">{children}</div>
+        {downloads ? children : <div className="signup">{children}</div>}
       </main>
     </div>
   );

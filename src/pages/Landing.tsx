@@ -1,3 +1,4 @@
+import Downloads from '@/components/landing/plasma/Downloads';
 import Download from './Download';
 import { useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -72,6 +73,12 @@ export default function Landing({ subscribed = false }: { subscribed?: boolean }
   useEffect(() => {
     if (subscribed && !reset) rememberSubscribed();
   }, [subscribed, reset]);
+  if (location.hash === '#downloads')
+    return (
+      <PlasmaLanding key="downloads" downloads>
+        <Downloads />
+      </PlasmaLanding>
+    );
   if (location.hash === '#download') return <Download />;
   return (
     <PlasmaLanding>

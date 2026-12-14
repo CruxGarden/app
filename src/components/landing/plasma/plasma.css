@@ -48,7 +48,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--poster) no-repeat center var(--poster-y, 0px);
+    background: var(--poster) no-repeat var(--poster-x, center) var(--poster-y, 0px);
     background-size: var(--poster-width, 100%) auto;
   }
   .sky {
@@ -198,7 +198,19 @@
   nav button {
     width: 42px;
   }
+  .garden-link {
+    display: grid;
+    align-items: center;
+    padding-inline: 16px;
+    border-radius: 30px;
+    text-decoration: none;
+  }
+  .garden-link:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
   nav button,
+  .garden-link,
   select {
     height: 42px;
     color: #f1fff6;

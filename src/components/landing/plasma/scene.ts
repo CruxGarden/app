@@ -104,13 +104,20 @@ export function mountScene(
       const [width, height, diameter] = portrait
         ? ([800, 1360, 249.6] as const)
         : ([2880, 1560, 304] as const);
+      const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;
-      const scale = Math.max(
-        r.width / diameter,
-        root.clientWidth / width,
-        (2 * Math.max(y, root.clientHeight - y)) / height,
-      );
+      // On the longer download page the poster can fade into the garden
+      // below the mark. Scaling it to cover would obscure the wordmark.
+      const scale = root.dataset.downloads
+        ? r.width / diameter
+        : Math.max(
+            r.width / diameter,
+            (2 * Math.max(x, root.clientWidth - x)) / width,
+            (2 * Math.max(y, root.clientHeight - y)) / height,
+          );
       root.style.setProperty('--poster-width', width * scale + 'px');
+      root.style.setProperty('--forest-end', y + (height * scale) / 2 + 'px');
+      root.style.setProperty('--poster-x', x - (width * scale) / 2 + 'px');
       root.style.setProperty('--poster-y', y - (height * scale) / 2 + 'px');
       try {
         renderer?.resize(r);
