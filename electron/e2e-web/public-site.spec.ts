@@ -654,6 +654,7 @@ test('manual light is immediate and survives navigation without moving the downl
   for (const [name, color] of [
     ['Night', 'rgb(66, 104, 88)'],
     ['Day', 'rgb(66, 102, 76)'],
+    ['Dawn', 'rgb(121, 83, 100)'],
     ['Midnight', 'rgb(50, 78, 105)'],
   ] as const) {
     await light.selectOption(name);
@@ -663,6 +664,13 @@ test('manual light is immediate and survives navigation without moving the downl
   await page.getByRole('link', { name: 'Downloads' }).click();
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
+  await light.selectOption('Dawn');
+  expect(
+    await page
+      .locator('.switches [aria-pressed="true"], .downloads .primary')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)),
+  ).toEqual(['rgb(121, 83, 100)', 'rgb(121, 83, 100)']);
+  await light.selectOption('Midnight');
   const controls = () =>
     page.locator('.downloads, .switches, .primary, .gyro-space').evaluateAll((els) =>
       els.map((el) => {
@@ -673,6 +681,11 @@ test('manual light is immediate and survives navigation without moving the downl
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1280, 820, 390]) {
     await page.setViewportSize({ width, height: 800 });
+    const back = await page.getByRole('link', { name: /Garden/ }).boundingBox();
+    const lighting = await light.boundingBox();
+    expect(back?.x).toBe(20);
+    expect(lighting!.x + lighting!.width).toBeGreaterThan(width - 40);
+    expect(back!.x + back!.width).toBeLessThan(lighting!.x);
     const bounds = await controls();
     for (const name of ['Home', 'Installer', 'OS']) {
       await page.getByRole('button', { name, exact: true }).click();

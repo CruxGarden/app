@@ -1,4 +1,11 @@
 .plasma-landing[data-downloads] {
+  nav {
+    left: max(20px, env(safe-area-inset-left));
+  }
+  .garden-link {
+    margin-right: auto;
+    white-space: nowrap;
+  }
   main {
     display: grid;
     grid-template-columns: 1fr min(46%, 440px);
