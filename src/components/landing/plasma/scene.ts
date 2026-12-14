@@ -145,6 +145,13 @@ export function mountScene(
     invalidate();
   }
   const resize = new ResizeObserver(invalidate);
+  // The CSS size can stay fixed when moving between standard and Retina displays.
+  if (
+    typeof ResizeObserverEntry !== 'undefined' &&
+    'devicePixelContentBoxSize' in ResizeObserverEntry.prototype
+  ) {
+    resize.observe(canvas, { box: 'device-pixel-content-box' });
+  }
   resize.observe(mark);
   resize.observe(root);
   if (mark.parentElement) resize.observe(mark.parentElement);
