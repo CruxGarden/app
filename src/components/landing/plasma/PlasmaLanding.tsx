@@ -60,20 +60,18 @@ export default function PlasmaLanding({
       </div>
       <nav aria-label="Garden">
         <Link className="garden-link" to={downloads ? '/' : '/#downloads'}>
-          {downloads ? '← Garden' : 'Downloads'}
+          {downloads ? 'Home' : 'Downloads'}
         </Link>
-        {!downloads && (
-          <a
-            className="garden-link github-link"
-            title="Crux Garden on GitHub"
-            href="https://github.com/CruxGarden"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Crux Garden on GitHub (opens in a new tab)"
-          >
-            <img src="/github-mark.svg" width="22" height="22" alt="" />
-          </a>
-        )}
+        <a
+          className="garden-link github-link"
+          title="Crux Garden on GitHub"
+          href="https://github.com/CruxGarden"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Crux Garden on GitHub (opens in a new tab)"
+        >
+          <img src="/github-mark.svg" width="22" height="22" alt="" />
+        </a>
       </nav>
       {!mobile && (
         <div className="scene-controls" role="group" aria-label="Garden settings">

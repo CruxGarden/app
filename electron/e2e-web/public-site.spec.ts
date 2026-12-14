@@ -119,11 +119,16 @@ test.describe('public site', () => {
     const nav = page.getByRole('navigation', { name: 'Garden', exact: true });
     expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
-    await page.getByRole('link', { name: 'Downloads' }).click();
-    await expect(github).toHaveCount(0);
+    const downloads = page.getByRole('link', { name: 'Downloads' });
+    const position = await downloads.boundingBox();
+    const iconPosition = await github.boundingBox();
+    await downloads.click();
+    const home = page.getByRole('link', { name: 'Home', exact: true });
+    await expect(home).toBeInViewport();
+    expect(await home.boundingBox()).toEqual(position);
+    expect(await github.boundingBox()).toEqual(iconPosition);
     await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: '← Garden' })).toBeInViewport();
   });
 
   test('Plans: Free has no domain line, Gardener does; billing return pages read right', async ({
@@ -664,7 +669,7 @@ test('public previews follow the target machine and keep the signup separate', a
     )
     .toBeLessThan(1);
   await expect(page.getByRole('link', { name: 'Verify and install' })).toBeVisible();
-  await page.getByRole('link', { name: /Garden/ }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
 });
 
@@ -748,8 +753,10 @@ test('manual light starts on selection and survives navigation without moving co
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1280, 820, 390]) {
     await page.setViewportSize({ width, height: 800 });
-    const back = await page.getByRole('link', { name: /Garden/ }).boundingBox();
-    expect(back?.x).toBe(20);
+    const back = await page.getByRole('link', { name: 'Home', exact: true }).boundingBox();
+    const icon = await page.getByRole('link', { name: /GitHub/ }).boundingBox();
+    expect(icon!.x + icon!.width).toBe(width - 20);
+    expect(back!.x + back!.width).toBe(icon!.x - 6);
     if (width === 390) await expect(light).toHaveCount(0);
     else expect((await light.boundingBox())!.y).toBe(740);
     const bounds = await controls();
@@ -758,7 +765,7 @@ test('manual light starts on selection and survives navigation without moving co
       expect(await controls()).toEqual(bounds);
     }
   }
-  await page.getByRole('link', { name: /Garden/ }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(light).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(light).toHaveValue('Midnight');

@@ -221,19 +221,15 @@
   }
   .garden-link {
     display: grid;
-    align-items: center;
-    padding-inline: 16px;
+    place-items: center;
+    min-width: 7em;
+    padding-inline: 12px;
     border-radius: 30px;
     text-decoration: none;
   }
   .garden-link.github-link {
-    width: 42px;
+    min-width: 42px;
     padding: 0;
-    place-items: center;
-  }
-  &[data-downloads] .garden-link {
-    margin-right: auto;
-    white-space: nowrap;
   }
   .garden-link:focus-visible {
     outline: 2px solid white;
