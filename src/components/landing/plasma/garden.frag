@@ -21,6 +21,7 @@ vec3 blush;
 // A forest of chiral membranes, growing in a green-black void.
 const float turn=6.28318530718;
 float phase;
+float stillness;
 float sun;
 float sift;
 float day;
@@ -78,7 +79,7 @@ vec3 stalk(vec3 base,vec2 p,float seed,float radius,float lean,float blur,float 
     float t=-p.y;
     float k=1.+.52*sin(seed*3.);
     float r=radius*(.29+k*.67*sqrt(max(.0,t))+.09*cos(2.1*t));
-    float x=p.x+(.81-1.6*gauss(6.*t))*lean*t+(.145*k*sin(t*1.8)+.043*sin(phase+seed)*t)*smoothstep(0.,.62,t);
+    float x=p.x+(.81-1.6*gauss(6.*t))*lean*t+(.145*k*sin(t*1.8)+.043*mix(sin(phase+seed),sin(seed),.87*stillness)*t)*smoothstep(0.,.62,t);
     float h=abs(x)-r;
     float edge=gauss(h/(blur+.18*r));
     float side=smoothstep(-r,r,x);
@@ -105,7 +106,7 @@ vec3 veil(vec3 base,vec2 p,float seed,float opening,float height,float tilt,floa
     float t=q.y/height;
     if(t<-.24||t>1.52)return base;
     float y=clamp(t,0.,1.32);
-    float curl=.34*sin(seed+phase)+.16*sin(seed*.42);
+    float curl=.34*mix(sin(seed+phase),sin(seed),.80*stillness)+.16*sin(seed*.42);
     float x=q.x-curl*y*y-.079*y*sin(y*4.3+seed);
     float span=opening*(.031+.21*y+.85*y*y);
     if(abs(x)>span+.29)return base;
@@ -164,7 +165,8 @@ vec3 veil(vec3 base,vec2 p,float seed,float opening,float height,float tilt,floa
 
 vec3 spire(vec3 base,vec2 p,float seed,float size,float strength,float blur,float lean){
     p/=size; blur/=size;
-    float sway=.14*sin(seed+phase);
+    // With content visible, keep roots planted and let the tips move.
+    float sway=.14*mix(sin(seed+phase),sin(seed),stillness);
     float bending=wind*(.88+.12*cos(seed+clockTime*3.1));
     p.x+=sway-.14*bending*smoothstep(-1.45,.26,p.y);
     lean+=.18*bending;
@@ -173,8 +175,8 @@ vec3 spire(vec3 base,vec2 p,float seed,float size,float strength,float blur,floa
     float outer=length(p-vec2(.34*lean,.57));
     if(outer>2.12)return base;
     base+=vec3(.065,.157,.127)*gauss(outer*1.31)*strength*(.58+bloom);
-    float arc=.12*sin(seed*.36)+.086*sin(phase+seed*.34);
-    float spread=.043+.13*bloom;
+    float arc=.12*sin(seed*.36)+.086*mix(sin(phase+seed*.34),sin(seed*.34),.81*stillness);
+    float spread=.043+.13*bloom*(1.-.72*stillness);
     base=veil(base,p,seed,.33,1.22,lean-.12+arc,blur,strength*.68);
     base=veil(base,p,seed+1.,.43,.935,lean+.36+arc+spread,blur,strength*.83);
     base=veil(base,p,seed+1.65,.36,.88,lean-.38+arc-spread,blur,strength*.68);
@@ -213,6 +215,9 @@ vec3 lens(vec2 uv){
 
 void main(){
     phase=turn*clockTime/24.;
+    // Keep the opening steady behind controls. Ease back into full
+    // parallax as the UI recedes for idle exploration.
+    stillness=smoothstep(.0,1.,lamp.w);
     vec2 q=(qt_TexCoord0-.5)*vec2(resolution.x/resolution.y,-1.);
     day=smoothstep(.17,.99,dawn);
     gold=smoothstep(.015,.43,dawn)*(1.-smoothstep(.44,.92,dawn));
@@ -225,7 +230,8 @@ void main(){
     sun=day*(.91+.09*weather.x)*(1.-.49*weather.z);
     wind=weather.y*(.84+.16*sin(clockTime*2.7));
     canopy=vec3(.78,1.,.36)*sun+gold*blush*vec3(.51,.42,.52)+vec3(.45,.59,.75)*weather.w;
-    vec3 eye=vec3(.24*sin(phase),.035*cos(phase),.221*cos(phase)+.37*travel);
+    vec2 orbit=mix(vec2(sin(phase),cos(phase)),vec2(0.,1.),stillness);
+    vec3 eye=vec3(.24*orbit.x,.035*orbit.y,.221*orbit.y+.37*travel);
     // Dolly from the flower to the Home composition. All layers and the light
     // share the same world-space displacement and keep perspective parallax.
     // The near bloom frames the left edge in open Home. For a split view
@@ -233,8 +239,8 @@ void main(){
     float split=abs(framing);
     eye.xy+=vec2(.53,.22)*lamp.w+vec2(-1.67,.73)*split;
     eye.x-=.12*framing;
-    vec2 ray=q-vec2(.023*sin(phase),-.011*travel);
-    vec2 drift=vec2(cos(phase),sin(phase));
+    vec2 ray=q-vec2(.023*orbit.x,-.011*travel);
+    vec2 drift=mix(vec2(cos(phase),sin(phase)),vec2(1.,0.),.65*stillness);
     drift.x-=.92*wind;
     float mist=haze(q*vec2(2.2,2.8)+.17*drift+vec2(11.4,7.3));
     float veilFog=haze(q*vec2(4.9,1.67)+.23*drift+mist);
