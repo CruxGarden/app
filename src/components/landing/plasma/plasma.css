@@ -301,8 +301,6 @@
   }
   @media (max-width: 420px) {
     nav {
-      left: max(10px, env(safe-area-inset-left));
-      right: max(10px, env(safe-area-inset-right));
       gap: 4px;
       flex-wrap: wrap;
     }
@@ -316,6 +314,12 @@
     }
     nav .lighting svg {
       right: 9px;
+    }
+  }
+  @media (max-width: 359px) {
+    nav {
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
     }
   }
   @media (max-width: 500px) and (max-height: 675px) {
