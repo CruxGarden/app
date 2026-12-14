@@ -62,6 +62,7 @@
     }
     button[aria-pressed='true'],
     .primary {
+      width: 100%;
       background: var(--accept);
     }
     h2 {
@@ -100,6 +101,7 @@
       outline-offset: 3px;
     }
     .primary {
+      width: 100%;
       display: flex;
       gap: 10px;
       align-items: center;

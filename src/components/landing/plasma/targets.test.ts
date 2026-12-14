@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detect, release } from './targets';
+import { detect, release, suggest } from './targets';
 describe('public Plasma previews', () => {
   it('maps ARM to each channel and never mixes desktop and OS images', () => {
     expect(release('os', 'arm64').disk).toMatch(/-arm64\.raw\.zst$/);
@@ -7,6 +7,13 @@ describe('public Plasma previews', () => {
     expect(release('home', 'arm64').file).toMatch(/home-preview-0\.1\.50-aarch64\.rpm$/);
     expect(release('installer', 'x86_64').file).toMatch(/installer-preview-0\.1\.37-x86_64\.rpm$/);
     expect(release('installer', 'arm64').disk).toBeUndefined();
+  });
+  it('distinguishes the OS destination from the platform running the apps', () => {
+    expect(suggest('Macintosh', 'arm64')).toEqual({ machine: 'apple', host: 'mac' });
+    expect(suggest('Macintosh', 'x86_64')).toEqual({ machine: 'intel', host: 'mac' });
+    expect(suggest('Windows NT', 'arm64')).toEqual({ machine: 'winarm', host: 'windows' });
+    expect(suggest('Windows NT', 'x86_64')).toEqual({ machine: 'windows', host: 'windows' });
+    expect(suggest('Linux', 'arm64')).toEqual({ machine: 'arm64', host: 'arm64' });
   });
   it('handles ambiguous, mobile, spoofed and blocked hints', async () => {
     expect(await detect({ userAgent: 'Linux aarch64' })).toBe('arm64');

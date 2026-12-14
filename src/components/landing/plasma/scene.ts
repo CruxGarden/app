@@ -1,5 +1,5 @@
 import { canRenderPlasma } from '@/lib/graphics';
-import { lighting, type Lighting } from './lighting';
+import { lighting, transition, type Light, type Lighting } from './lighting';
 import type { garden } from './garden';
 
 // One animation clock drives Gyro and the surrounding forest. Local daylight
@@ -16,7 +16,9 @@ export function mountScene(
   let loading = false,
     disposed = false,
     failed = false;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let light = lighting(mode, new Date());
+  let fade: { from: Light; to: Light; start: number } | undefined;
   let animation = 0,
     last = 0,
     sec = 0,
@@ -59,17 +61,22 @@ export function mountScene(
     event.preventDefault();
     fallback();
   }
-  function illuminate() {
-    light = lighting(mode, new Date());
+  function illuminate(next: Light) {
+    light = next;
     for (const [token, value] of Object.entries(light.surfaces)) {
       root.style.setProperty(token, value);
     }
-    // Only neighboring lights overlap. Day is the top layer and fades
-    // over a fully opaque Dawn or Twilight, never over the base Night.
-    midnight.style.opacity = String(light.midnight);
-    amber.style.opacity = String(light.day && light.twilight ? 1 : light.twilight);
-    rose.style.opacity = String(light.day && light.dawn ? 1 : light.dawn);
-    day.style.opacity = String(light.day);
+    // Composite the stills from top to bottom. A change of destination
+    // mid-fade can leave more than two layers visible at once.
+    let remaining = 1;
+    function layer(el: HTMLElement, weight: number) {
+      el.style.opacity = String(remaining > 1e-8 ? Math.min(1, weight / remaining) : 0);
+      remaining -= weight;
+    }
+    layer(day, light.day);
+    layer(amber, light.twilight);
+    layer(rose, light.dawn);
+    layer(midnight, light.midnight);
   }
   function queue() {
     if (!animation && !document.hidden) animation = requestAnimationFrame(frame);
@@ -81,8 +88,14 @@ export function mountScene(
   function frame(now: number) {
     animation = 0;
     if (document.hidden) return;
+    now = Math.max(last, now);
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
+    if (fade) {
+      const next = reduce.matches ? fade.to : transition(fade.from, fade.to, now - fade.start);
+      illuminate(next);
+      if (next === fade.to) fade = undefined;
+    }
     if (dirty) {
       dirty = false;
       const r = mark.getBoundingClientRect();
@@ -122,14 +135,17 @@ export function mountScene(
         fallback();
       }
     }
-    if (renderer && !paused) queue();
+    if (fade || (renderer && !paused)) queue();
     else last = 0;
   }
   function visibility() {
     cancelAnimationFrame(animation);
     animation = 0;
     last = 0;
-    if (!document.hidden) illuminate();
+    if (!document.hidden) {
+      fade = undefined;
+      illuminate(lighting(mode, new Date()));
+    }
     invalidate();
   }
   const resize = new ResizeObserver(invalidate);
@@ -149,23 +165,28 @@ export function mountScene(
   canvas.addEventListener('webglcontextrestored', restored);
   document.addEventListener('visibilitychange', visibility);
   const timer = window.setInterval(() => {
-    if (mode === 'Auto' && !document.hidden) {
-      illuminate();
+    if (mode === 'Auto' && !fade && !document.hidden) {
+      illuminate(lighting(mode, new Date()));
       queue();
     }
   }, 5000);
   return {
     update(next: Lighting, still: boolean, downloads: boolean) {
-      mode = next;
+      const now = performance.now();
+      if (mode !== next) {
+        // Start one display frame into the ease so the selection visibly
+        // responds in this paint, even with the animation clock paused.
+        fade = { from: light, to: lighting(next, new Date()), start: now - 1000 / 60 };
+        mode = next;
+      } else if (!fade) {
+        illuminate(lighting(mode, new Date()));
+      }
       paused = still;
       if (!paused) void start();
       if (!downloads) root.scrollTop = 0;
-      illuminate();
-      // A manual preset samples its destination directly. Repaint the forest
-      // as well as Gyro, even while playback is paused.
       cancelAnimationFrame(animation);
       dirty = true;
-      frame(performance.now());
+      frame(now);
     },
     dispose() {
       disposed = true;
