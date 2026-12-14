@@ -1,11 +1,11 @@
 // Reviewed public builds. Promote these together after checking signature and provenance.
 const repo = 'https://github.com/CruxGarden/crux-garden';
-const os = '0.2.0-alpha.23';
-const fedora = 'fedora-preview-3';
+const os = '0.2.0-alpha.39';
+const fedora = 'fedora-preview-4';
 export const products = {
   os: { label: 'OS', title: 'Crux Garden OS', version: os, tag: 'os-v' + os },
-  home: { label: 'Home', title: 'Crux Garden Home', version: '0.1.35', tag: fedora },
-  installer: { label: 'Installer', title: 'OS Installer', version: '0.1.23', tag: fedora },
+  home: { label: 'Home', title: 'Crux Garden Home', version: '0.1.50', tag: fedora },
+  installer: { label: 'Installer', title: 'OS Installer', version: '0.1.37', tag: fedora },
 };
 export type Product = keyof typeof products;
 export type Arch = 'x86_64' | 'arm64';

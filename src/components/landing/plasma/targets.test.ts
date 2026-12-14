@@ -4,8 +4,8 @@ describe('public Plasma previews', () => {
   it('maps ARM to each channel and never mixes desktop and OS images', () => {
     expect(release('os', 'arm64').disk).toMatch(/-arm64\.raw\.zst$/);
     expect(release('os', 'x86_64').file).toMatch(/-x86_64\.iso$/);
-    expect(release('home', 'arm64').file).toMatch(/home-preview-0\.1\.35-aarch64\.rpm$/);
-    expect(release('installer', 'x86_64').file).toMatch(/installer-preview-0\.1\.23-x86_64\.rpm$/);
+    expect(release('home', 'arm64').file).toMatch(/home-preview-0\.1\.50-aarch64\.rpm$/);
+    expect(release('installer', 'x86_64').file).toMatch(/installer-preview-0\.1\.37-x86_64\.rpm$/);
     expect(release('installer', 'arm64').disk).toBeUndefined();
   });
   it('handles ambiguous, mobile, spoofed and blocked hints', async () => {
