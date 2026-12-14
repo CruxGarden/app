@@ -61,8 +61,10 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Crux Garden', exact: true })).toBeVisible();
     await expect(page.getByText('From the Cloud to the Garden', { exact: true })).toBeVisible();
-    // Preserve the deployed coming-soon page; other site routes stay directly available.
-    await expect(page.getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Downloads' })).toHaveAttribute(
+      'href',
+      '/#downloads',
+    );
     await expect(page.locator('form')).toHaveAttribute(
       'action',
       'https://tech.us13.list-manage.com/subscribe/post?u=4c2e196117cdb095809f3bb3b&id=f31692b207&f_id=008b35e5f0',
@@ -590,4 +592,41 @@ test('a visitor can report a published creation; refusals keep what they wrote',
   // A garden page is not a creation: nothing to report there.
   await page.goto('/@tester');
   await expect(page.getByRole('button', { name: 'Report', exact: true })).toHaveCount(0);
+});
+
+test('public previews follow the target machine and keep the signup separate', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Downloads' }).click();
+  await page.getByRole('combobox', { name: /processor/ }).selectOption('arm64');
+  await expect(page.getByRole('link', { name: 'Download ISO' })).toHaveAttribute(
+    'href',
+    /-arm64\.iso$/,
+  );
+  await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveAttribute(
+    'href',
+    /-arm64\.raw\.zst$/,
+  );
+  for (const product of ['Home', 'Installer']) {
+    await page.getByRole('button', { name: product, exact: true }).click();
+    await expect(page.getByRole('link', { name: /Download .* RPM/ })).toHaveAttribute(
+      'href',
+      new RegExp(product.toLowerCase() + '-preview-.*-aarch64.rpm$'),
+    );
+    await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 360, height: 760 });
+  await expect
+    .poll(() =>
+      page.locator('.gyro-space').evaluate((mark) => {
+        const width = getComputedStyle(mark.closest('.plasma-landing')!).getPropertyValue(
+          '--poster-width',
+        );
+        return Math.abs((parseFloat(width) * 249.6) / 800 - mark.getBoundingClientRect().width);
+      }),
+    )
+    .toBeLessThan(1);
+  await expect(page.getByRole('link', { name: 'Verify and install' })).toBeVisible();
+  await page.getByRole('link', { name: /Garden/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
 });

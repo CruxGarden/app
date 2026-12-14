@@ -1,3 +1,4 @@
+import { sceneResolution } from './resolution';
 import forest from './garden.frag?raw';
 import orb from './gyro.frag?raw';
 import { material as params } from './material';
@@ -50,7 +51,7 @@ export function garden(el: HTMLCanvasElement) {
     return (target: Layer | null, tex: Layer | null, data: Uniforms) => {
       gl.useProgram(p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, target?.f || null);
-      gl.viewport(0, 0, target?.w || el.width, target?.h || el.height);
+      gl.viewport(0, 0, target?.w || gl.drawingBufferWidth, target?.h || gl.drawingBufferHeight);
       gl.bindTexture(gl.TEXTURE_2D, tex?.t || null);
       for (const [key, value] of Object.entries(data)) {
         if (!keys.has(key)) keys.set(key, gl.getUniformLocation(p, key));
@@ -86,8 +87,6 @@ export function garden(el: HTMLCanvasElement) {
   const empty = buffer(1, 1);
   let far: Layer,
     near: Layer,
-    w = 0,
-    h = 0,
     size = 0,
     center = [0.5, 0.5],
     prev = -1;
@@ -98,22 +97,19 @@ export function garden(el: HTMLCanvasElement) {
     }
   }
   function resize(r: DOMRect) {
-    w = Math.max(1, el.clientWidth);
-    h = Math.max(1, el.clientHeight);
+    const w = Math.max(1, el.clientWidth);
+    const h = Math.max(1, el.clientHeight);
     center = [(r.x + r.width / 2) / w, (r.y + r.height / 2) / h];
     size = r.width / (2.158 * Math.min(w, h));
-    const ratio = Math.min(devicePixelRatio, 1800 / Math.max(w, h)),
-      low = Math.min(1, 850 / Math.max(w, h));
-    const width = Math.round(w * ratio),
-      height = Math.round(h * ratio);
+    const { screen, forest } = sceneResolution(w, h, window.devicePixelRatio);
     prev = -1;
-    if (near && width === el.width && height === el.height) return;
-    el.width = width;
-    el.height = height;
+    if (el.width !== screen.width) el.width = screen.width;
+    if (el.height !== screen.height) el.height = screen.height;
+    if (near && near.w === forest.width && near.h === forest.height) return;
     free(far);
     free(near);
-    far = buffer(Math.ceil((w * low) / 4), Math.ceil((h * low) / 4));
-    near = buffer(Math.ceil(w * low), Math.ceil(h * low));
+    far = buffer(Math.ceil(forest.width / 4), Math.ceil(forest.height / 4));
+    near = buffer(forest.width, forest.height);
   }
   function draw(sec: number, tone: number, morning: number, paused: boolean, changing: boolean) {
     const a = (sec * Math.PI) / 16;
@@ -128,7 +124,7 @@ export function garden(el: HTMLCanvasElement) {
         bloom: 0.14 * (1 - Math.cos(2 * a)),
         travel: 0,
         lamp: [...center, 0.96 + 0.12 * Math.sin(4 * a), 1],
-        resolution: [w, h],
+        resolution: [near.w, near.h],
       };
       layers(far, empty, { ...args, rear: 1 });
       layers(near, far, { ...args, rear: 0 });
@@ -138,7 +134,7 @@ export function garden(el: HTMLCanvasElement) {
       ...params,
       qt_Opacity: 1,
       center,
-      viewport: [w, h, sec, size],
+      viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight, sec, size],
       pose: [a, -a, a, 0],
       bearings: [a + 2.35619449, -a - 2.35619449, a, 0],
       dawn: tone,
