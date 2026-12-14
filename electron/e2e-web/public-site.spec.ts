@@ -64,6 +64,9 @@ test.describe('public site', () => {
     const github = page.getByRole('link', { name: /GitHub/ });
     await expect(github).toHaveAttribute('href', 'https://github.com/CruxGarden');
     await expect(github).toHaveAttribute('target', '_blank');
+    await expect(github.locator('img')).toHaveJSProperty('naturalWidth', 24);
+    const icon = await github.boundingBox();
+    expect(icon!.x + icon!.width).toBe(page.viewportSize()!.width - 20);
     await expect(page.getByRole('link', { name: 'Downloads' })).toHaveAttribute(
       'href',
       '/#downloads',
@@ -118,6 +121,7 @@ test.describe('public site', () => {
     expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
     await page.getByRole('link', { name: 'Downloads' }).click();
     await expect(github).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
     await expect(page.getByRole('link', { name: '← Garden' })).toBeInViewport();
   });
 
@@ -284,7 +288,9 @@ test('the garden can hold any light, pause and return to local time', async ({ p
   await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
   await expect(page.locator('audio')).toHaveCount(0);
 });
-test('phones defer WebGL until Play and keep working without acceleration', async ({ page }) => {
+test('mobile uses stills without playback and desktop handles unavailable acceleration', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = new Proxy(original, {
@@ -301,9 +307,8 @@ test('phones defer WebGL until Play and keep working without acceleration', asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const play = page.getByRole('button', { name: 'Play animation' });
-  await expect(play).toBeVisible();
-  await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('link', { name: /GitHub/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   const select = page.getByRole('combobox', { name: 'Garden lighting' });
   await select.selectOption('Midnight');
   await expect(page.locator('.sky-midnight')).toHaveCSS('opacity', '1');
@@ -311,6 +316,11 @@ test('phones defer WebGL until Play and keep working without acceleration', asyn
   await expect(page.locator('.sky-amber')).toHaveCSS('opacity', '1');
   await select.selectOption('Dawn');
   await expect(page.locator('.sky-rose')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(play).toBeVisible();
+  expect(await play.boundingBox()).toMatchObject({ x: 20, y: 740 });
   await play.click();
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Follow' })).toBeInViewport();

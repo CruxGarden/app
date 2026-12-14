@@ -171,9 +171,17 @@ export function mountScene(
     }
   }, 5000);
   return {
-    update(next: Lighting, still: boolean, downloads: boolean) {
+    update(next: Lighting, playback: 'poster' | 'paused' | 'playing', downloads: boolean) {
       const now = performance.now();
-      if (mode !== next) {
+      paused = playback !== 'playing';
+      if (playback === 'poster') {
+        renderer?.dispose();
+        renderer = undefined;
+        delete root.dataset.rendered;
+        fade = undefined;
+        mode = next;
+        illuminate(lighting(mode, new Date()));
+      } else if (mode !== next) {
         // Start one display frame into the ease so the selection visibly
         // responds in this paint, even with the animation clock paused.
         fade = { from: light, to: lighting(next, new Date()), start: now - 1000 / 60 };
@@ -181,7 +189,6 @@ export function mountScene(
       } else if (!fade) {
         illuminate(lighting(mode, new Date()));
       }
-      paused = still;
       if (!paused) void start();
       if (!downloads) root.scrollTop = 0;
       cancelAnimationFrame(animation);
