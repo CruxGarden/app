@@ -110,7 +110,7 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeInViewport();
-    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toBeInViewport();
+    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
     await page.screenshot({ path: 'e2e-web/.results/public-entry-mobile.png' });
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => document.fonts.ready);
@@ -121,6 +121,7 @@ test.describe('public site', () => {
     expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
     await page.getByRole('link', { name: 'Downloads' }).click();
     await expect(github).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
     await expect(page.getByRole('link', { name: '← Garden' })).toBeInViewport();
   });
@@ -310,17 +311,19 @@ test('mobile uses stills without playback and desktop handles unavailable accele
   await expect(page.getByRole('link', { name: /GitHub/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  await expect(select).toHaveCount(0);
+  await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(play).toBeVisible();
+  expect(await play.boundingBox()).toMatchObject({ x: 20, y: 740 });
+  expect(await select.boundingBox()).toMatchObject({ x: 68, y: 740 });
   await select.selectOption('Midnight');
   await expect(page.locator('.sky-midnight')).toHaveCSS('opacity', '1');
   await select.selectOption('Twilight');
   await expect(page.locator('.sky-amber')).toHaveCSS('opacity', '1');
   await select.selectOption('Dawn');
   await expect(page.locator('.sky-rose')).toHaveCSS('opacity', '1');
-  await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(play).toBeVisible();
-  expect(await play.boundingBox()).toMatchObject({ x: 20, y: 740 });
   await play.click();
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Follow' })).toBeInViewport();
@@ -746,10 +749,9 @@ test('manual light starts on selection and survives navigation without moving co
   for (const width of [1280, 820, 390]) {
     await page.setViewportSize({ width, height: 800 });
     const back = await page.getByRole('link', { name: /Garden/ }).boundingBox();
-    const lighting = await light.boundingBox();
     expect(back?.x).toBe(20);
-    expect(lighting!.x + lighting!.width).toBeGreaterThan(width - 40);
-    expect(back!.x + back!.width).toBeLessThan(lighting!.x);
+    if (width === 390) await expect(light).toHaveCount(0);
+    else expect((await light.boundingBox())!.y).toBe(740);
     const bounds = await controls();
     for (const name of ['App', 'Installer', 'OS']) {
       await page.getByRole('button', { name, exact: true }).click();
@@ -757,6 +759,8 @@ test('manual light starts on selection and survives navigation without moving co
     }
   }
   await page.getByRole('link', { name: /Garden/ }).click();
+  await expect(light).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
 });

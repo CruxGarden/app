@@ -41,7 +41,11 @@ export default function PlasmaLanding({
   // Re-anchor the same canvas before paint when the layout changes.
   useLayoutEffect(
     () =>
-      scene.current?.update(choice, mobile ? 'poster' : paused ? 'paused' : 'playing', downloads),
+      scene.current?.update(
+        mobile ? 'Auto' : choice,
+        mobile ? 'poster' : paused ? 'paused' : 'playing',
+        downloads,
+      ),
     [choice, mobile, paused, downloads],
   );
   const action = paused ? 'Play animation' : 'Pause animation';
@@ -58,20 +62,6 @@ export default function PlasmaLanding({
         <Link className="garden-link" to={downloads ? '/' : '/#downloads'}>
           {downloads ? '← Garden' : 'Downloads'}
         </Link>
-        <span className="lighting">
-          <select
-            aria-label="Garden lighting"
-            value={choice}
-            onChange={(e) => setChoice(choices[e.currentTarget.selectedIndex] ?? 'Auto')}
-          >
-            {choices.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-          <svg aria-hidden="true" viewBox="0 0 16 16">
-            <path d="M3.5 6 8 10.5 12.5 6" />
-          </svg>
-        </span>
         {!downloads && (
           <a
             className="garden-link github-link"
@@ -84,19 +74,37 @@ export default function PlasmaLanding({
             <img src="/github-mark.svg" width="22" height="22" alt="" />
           </a>
         )}
-        {!mobile && animated && (
-          <button
-            type="button"
-            aria-label={action}
-            title={action}
-            onClick={() => setPaused(!paused)}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d={paused ? 'm7 4 12 8-12 8Z' : 'M8 5v14m8-14v14'} />
-            </svg>
-          </button>
-        )}
       </nav>
+      {!mobile && (
+        <div className="scene-controls" role="group" aria-label="Garden settings">
+          {animated && (
+            <button
+              type="button"
+              aria-label={action}
+              title={action}
+              onClick={() => setPaused(!paused)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d={paused ? 'm7 4 12 8-12 8Z' : 'M8 5v14m8-14v14'} />
+              </svg>
+            </button>
+          )}
+          <span className="lighting">
+            <select
+              aria-label="Garden lighting"
+              value={choice}
+              onChange={(e) => setChoice(choices[e.currentTarget.selectedIndex] ?? 'Auto')}
+            >
+              {choices.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M3.5 6 8 10.5 12.5 6" />
+            </svg>
+          </span>
+        </div>
+      )}
       <main>
         <div className="gyro-space" aria-hidden="true" ref={mark} />
         <h1>Crux Garden</h1>
