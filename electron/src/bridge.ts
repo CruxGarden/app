@@ -34,6 +34,10 @@ export type { LocalGraphChange } from '@cruxgarden/local-api';
 /** Structural containment, distinct from people/access membership. The host
  * supplies attribution; a link never grants access or deletes its target. */
 export interface GardenMembershipBridge {
+  navigate(input: {
+    gardenId?: string;
+    cruxId?: string | null;
+  }): ReturnType<LocalGraphRuntime['navigateGarden']>;
   add(input: {
     gardenId: string;
     memberId: string;

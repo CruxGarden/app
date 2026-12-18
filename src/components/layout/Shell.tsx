@@ -41,7 +41,8 @@ export default function Shell() {
   const [initError, setInitError] = useState<string | null>(null);
   const aiEnabled = useUIStore((s) => s.aiEnabled);
   const rootGarden = useGardenContext((s) => s.root);
-  const gardenId = new URLSearchParams(location.search).get('garden') ?? rootGarden?.id;
+  const contexts = new URLSearchParams(location.search).getAll('garden');
+  const gardenId = contexts.length > 1 ? '' : (contexts[0] ?? rootGarden?.id);
   const routeCruxId = /^\/c\/([^/]+)$/.exec(location.pathname)?.[1] ?? null;
   const revision = useGardenContext((s) => s.revision);
   // Only the resolved Garden/Crux pair unlocks its content. Task/Growth query
@@ -60,7 +61,12 @@ export default function Shell() {
     return `${location.pathname}?${query}${location.hash}`;
   };
   useEffect(() => {
-    if (!servicesReady || (!gardenId && !routeCruxId)) return;
+    if (!servicesReady) return;
+    if (gardenId === '') {
+      setDestination({ key: requestKey, error: 'Invalid Garden destination.' });
+      return;
+    }
+    if (!gardenId && !routeCruxId) return;
     let cancelled = false;
     void resolveWorkspaceDestination(gardenId, routeCruxId)
       .then((value) => {

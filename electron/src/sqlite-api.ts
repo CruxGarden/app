@@ -188,6 +188,14 @@ export class SqliteApi implements NativeStorage {
   };
 
   readonly gardenMembership: GardenMembershipBridge = {
+    navigate: async ({ gardenId, cruxId }) => {
+      this.assertAvailable();
+      const generation = this.profileGeneration;
+      const result = await this.owner.navigateGarden({ gardenId, cruxId, limit: 0 });
+      this.assertAvailable();
+      if (generation !== this.profileGeneration) throw new Error('The Garden changed. Reopen it.');
+      return result;
+    },
     add: async (input) => {
       const { gardenId, memberId } = input;
       const { generation, ...identity } = await this.gardenIdentity();

@@ -1079,6 +1079,11 @@ async function setupIpc() {
     return localDb.settings.remove(key);
   });
   fromGarden(
+    'garden-membership:navigate',
+    (_event: Electron.IpcMainInvokeEvent, input: { gardenId?: string; cruxId?: string | null }) =>
+      localDb.gardenMembership.navigate(input),
+  );
+  fromGarden(
     'garden-membership:add',
     (event: Electron.IpcMainInvokeEvent, input: { gardenId: string; memberId: string }) => {
       return localDb.gardenMembership.add(input);

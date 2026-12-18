@@ -1,116 +1,96 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { LocalGraphRuntime } from '@cruxgarden/local-api';
 import { gardenLocation, resolveWorkspaceDestination } from './garden-navigation';
+import { cruxPath, gardenPath } from '@/stores/gardenContext';
 
-const db = vi.hoisted(() => ({ get: vi.fn(), gardenMembership: { parents: vi.fn() } }));
-vi.mock('./sqlite/client', () => ({ getSqliteClient: () => db }));
-const parents = new Map<string, string[]>();
-beforeEach(() => {
-  vi.resetAllMocks();
-  parents.clear();
-  parents.set('low-tide', ['music']);
-  parents.set('music', ['home']);
-  parents.set('home', []);
-  db.get.mockImplementation(async (_sql, [id]) => ({
-    id,
-    title: id,
-    slug: id,
-    kind: 'garden',
-    meta: '{}',
-  }));
-  db.gardenMembership.parents.mockImplementation(async (id) =>
-    (parents.get(id) ?? []).map((id) => ({ id })),
-  );
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('./sqlite/client', () => ({ getSqliteClient: () => ({ gardenMembership: { navigate } }) }));
+let owner: LocalGraphRuntime,
+  dir: string,
+  home: string,
+  music: string,
+  studio: string,
+  song: string;
+const identity = { authorId: randomUUID(), homeId: randomUUID() };
+const create = (title: string, gardenId?: string, kind: 'garden' | 'page' = 'garden') =>
+  owner.createCrux({ ...identity, title, gardenId, kind, slug: randomUUID() });
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'garden-route-'));
+  owner = await LocalGraphRuntime.create(join(dir, 'test.db'));
+  navigate.mockReset().mockImplementation((input) => owner.navigateGarden({ ...input, limit: 0 }));
+  home = (await owner.enterLocalGarden()).id;
+  music = await create('Music', home);
+  studio = await create('Studio', music);
+  song = await create('Song', music, 'page');
 });
-it('reads an ordered complete ancestry from API parent arrays without changing location', async () => {
-  const result = await gardenLocation('low-tide');
-  expect(result.chain.map((item) => item.id)).toEqual(['home', 'music', 'low-tide']);
-  expect(result.containers).toEqual([]);
-});
-it('exposes multiple containing Gardens instead of inventing a canonical ancestor', async () => {
-  parents.set('music', ['home', 'studio']);
-  const result = await gardenLocation('low-tide');
-  expect(result.chain.map((item) => item.id)).toEqual(['music', 'low-tide']);
-  expect(result.containers.map((item) => item.id)).toEqual(['home', 'studio']);
-  expect(db.gardenMembership.parents.mock.calls.map(([id]) => id)).toEqual(['low-tide', 'music']);
-});
-it('refuses cyclic ancestry without looping or presenting a false path', async () => {
-  parents.set('home', ['low-tide']);
-  await expect(gardenLocation('low-tide')).rejects.toThrow('cycle');
-  expect(db.gardenMembership.parents).toHaveBeenCalledTimes(3);
-});
-it('refuses a missing ancestor instead of silently skipping it', async () => {
-  db.get.mockResolvedValueOnce({ id: 'low-tide', meta: '{}' }).mockResolvedValueOnce(undefined);
-  await expect(gardenLocation('low-tide')).rejects.toThrow('no longer available');
-});
-it('allows a failed ancestry read to be retried using current API data', async () => {
-  db.gardenMembership.parents.mockRejectedValueOnce(new Error('Connection interrupted'));
-  await expect(gardenLocation('low-tide')).rejects.toThrow('Connection interrupted');
-  parents.set('low-tide', ['home']);
-  expect((await gardenLocation('low-tide')).chain.map((item) => item.id)).toEqual([
-    'home',
-    'low-tide',
-  ]);
+afterEach(async () => {
+  await owner.close();
+  await rm(dir, { recursive: true, force: true });
 });
 
-it('opens a link in its actual containing Garden even when the link carries another context', async () => {
-  db.get.mockImplementation(async (_sql, [id]) => ({
-    id,
-    slug: id,
-    kind: id === 'song' ? 'workspace' : 'garden',
-  }));
-  db.gardenMembership.parents.mockResolvedValue([
-    { id: 'music', slug: 'music', kind: 'garden', available: true },
-  ]);
-  const result = await resolveWorkspaceDestination('home', 'song');
-  expect(result).toEqual({
-    status: 'ready',
-    garden: { id: 'music', slug: 'music', kind: 'garden' },
-    cruxId: 'song',
-  });
+it('reads a complete location with one owner command', async () => {
+  expect((await gardenLocation(studio)).chain.map((c) => c.id)).toEqual([home, music, studio]);
+  expect(navigate).toHaveBeenCalledTimes(1);
 });
-it('requires an explicit location when a link has ambiguous parents', async () => {
-  db.get.mockImplementation(async (_sql, [id]) => ({
-    id,
-    slug: id,
-    kind: id === 'song' ? 'workspace' : 'garden',
-  }));
-  db.gardenMembership.parents.mockResolvedValue(
-    ['music', 'studio'].map((id) => ({ id, slug: id, kind: 'garden', available: true })),
-  );
-  expect((await resolveWorkspaceDestination('home', 'song')).status).toBe('choose');
-  expect(await resolveWorkspaceDestination('studio', 'song')).toMatchObject({
-    status: 'ready',
-    garden: { id: 'studio' },
-  });
+it('retries against current data after an interrupted read', async () => {
+  navigate.mockRejectedValueOnce(new Error('Connection interrupted'));
+  await expect(gardenLocation(studio)).rejects.toThrow('Connection interrupted');
+  await owner.updateCrux(music, { title: 'Sound' });
+  expect((await gardenLocation(studio)).chain[1]?.title).toBe('Sound');
 });
-it('does not silently adopt unplaced Cruxes into the requested Garden', async () => {
-  db.get.mockResolvedValue({ id: 'song', slug: 'song', kind: 'workspace' });
-  db.gardenMembership.parents.mockResolvedValue([]);
-  expect(await resolveWorkspaceDestination('home', 'song')).toMatchObject({
-    status: 'unplaced',
-    crux: { id: 'song' },
-  });
-});
-it('opens Garden links on their own Home without manufacturing another Crux location', async () => {
-  expect(await resolveWorkspaceDestination('home', 'music')).toMatchObject({
+it('opens a Garden on its own Home and formats shallow routes', async () => {
+  expect(await resolveWorkspaceDestination(home, studio)).toMatchObject({
     status: 'ready',
-    garden: { id: 'music' },
+    garden: { id: studio },
     cruxId: null,
   });
-  expect(db.gardenMembership.parents).not.toHaveBeenCalled();
+  expect(gardenPath(studio)).toBe('/home?garden=' + studio);
+  expect(cruxPath({ id: song, kind: 'page' }, studio)).toBe('/c/' + song + '?garden=' + studio);
 });
-it('refuses missing destinations, direct version links and unavailable containers', async () => {
-  db.get.mockResolvedValueOnce(undefined);
-  await expect(resolveWorkspaceDestination('home', 'missing')).rejects.toThrow(
+it('corrects stale context and leaves an unplaced item alone', async () => {
+  await owner.moveGardenMember({
+    ...identity,
+    gardenId: studio,
+    memberId: song,
+    expectedParents: [music],
+  });
+  expect(await resolveWorkspaceDestination(music, song)).toMatchObject({
+    status: 'ready',
+    garden: { id: studio },
+    cruxId: song,
+  });
+  await owner.removeGardenMember(studio, song);
+  expect(await resolveWorkspaceDestination(studio, song)).toMatchObject({
+    status: 'unplaced',
+    crux: { id: song },
+  });
+  expect(await owner.gardenParents(song)).toEqual([]);
+});
+async function extraParent(id: string, parent: string) {
+  await owner.run(
+    "INSERT INTO dimensions(id,source_id,target_id,type,kind,author_id,home_id,created,updated) VALUES(?,?,?,'garden','membership',?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+    [randomUUID(), parent, id, identity.authorId, identity.homeId],
+  );
+}
+it('offers ambiguous locations and honors an explicit selection', async () => {
+  await extraParent(song, studio);
+  expect(await resolveWorkspaceDestination(home, song)).toMatchObject({ status: 'choose' });
+  expect(await resolveWorkspaceDestination(studio, song)).toMatchObject({ garden: { id: studio } });
+  await extraParent(studio, home);
+  expect((await gardenLocation(studio)).containers).toHaveLength(2);
+});
+it('refuses cycles, missing ancestors, missing destinations and direct snapshots', async () => {
+  await extraParent(home, studio);
+  await expect(gardenLocation(studio)).rejects.toThrow('cycle');
+  await owner.run("UPDATE cruxes SET deleted='yes' WHERE id=?", [music]);
+  await expect(gardenLocation(studio)).rejects.toThrow('no longer available');
+  await expect(resolveWorkspaceDestination(home, randomUUID())).rejects.toThrow(
     'no longer available',
   );
-  db.get.mockResolvedValueOnce({ id: 'version', kind: 'snapshot' });
-  await expect(resolveWorkspaceDestination('home', 'version')).rejects.toThrow('Growth');
-  db.get.mockResolvedValueOnce({ id: 'song', kind: 'workspace' });
-  db.gardenMembership.parents.mockResolvedValue([
-    { id: 'music', kind: 'garden', available: false },
-  ]);
-  await expect(resolveWorkspaceDestination('home', 'song')).rejects.toThrow(
-    'containing this Crux is unavailable',
-  );
+  await owner.run("UPDATE cruxes SET kind='snapshot' WHERE id=?", [song]);
+  await expect(resolveWorkspaceDestination(home, song)).rejects.toThrow('Growth');
 });

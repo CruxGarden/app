@@ -55,31 +55,20 @@ export async function gardenLocation(gardenId: string): Promise<{
   chain: GardenIdentity[];
   containers: GardenIdentity[];
 }> {
-  const db = getSqliteClient();
-  if (!db.gardenMembership) throw new Error('Garden navigation is unavailable on this connection.');
-  const read = async (id: string) => {
-    const row = await db.get<GardenIdentity>(
-      'SELECT id, title, slug, kind FROM cruxes WHERE id = ? AND kind = ? AND deleted IS NULL',
-      [id, 'garden'],
-    );
-    if (!row) throw new Error('This Garden is no longer available. Reopen the Navigator.');
-    return row;
-  };
-  const chain: GardenIdentity[] = [];
-  const seen = new Set<string>();
-  let id = gardenId;
-  while (true) {
-    if (seen.has(id)) throw new Error('This Garden’s location contains a cycle.');
-    if (seen.size >= 256) throw new Error('This Garden’s location is too deep to display.');
-    seen.add(id);
-    chain.push(await read(id));
-    const parents = await db.gardenMembership.parents(id);
-    if (parents.length !== 1) {
-      const containers = await Promise.all(parents.map((parent) => read(parent.id)));
-      return { chain: chain.reverse(), containers };
-    }
-    id = parents[0]!.id;
-  }
+  const result = await readDestination(gardenId, null);
+  if (result.status !== 'ready') throw new Error('This Garden is no longer available.');
+  return { chain: result.chain, containers: result.containers };
+}
+
+async function readDestination(gardenId: string | undefined, cruxId: string | null) {
+  const bridge = getSqliteClient().gardenMembership;
+  if (!bridge) throw new Error('Garden navigation is unavailable on this connection.');
+  const result = await bridge.navigate({ gardenId, cruxId });
+  if (result.status !== 'unavailable') return result;
+  if (result.reason === 'cycle') throw new Error('This Garden’s location contains a cycle.');
+  if (result.reason === 'depth') throw new Error('This Garden’s location is too deep to display.');
+  if (result.reason === 'snapshot') throw new Error('Open this version from its Crux’s Growth.');
+  throw new Error('This Crux or Garden is no longer available.');
 }
 
 export type WorkspaceDestination =
@@ -93,40 +82,15 @@ export async function resolveWorkspaceDestination(
   gardenId: string | undefined,
   cruxId: string | null,
 ): Promise<WorkspaceDestination> {
-  const db = getSqliteClient();
-  const read = async (id: string) => {
-    const row = await db.get<GardenIdentity>(
-      'SELECT id, title, slug, kind FROM cruxes WHERE id = ? AND deleted IS NULL',
-      [id],
-    );
-    if (!row) throw new Error('This Crux or Garden is no longer available.');
-    return row;
-  };
-  if (!cruxId) {
-    if (!gardenId) throw new Error('Choose a Garden to open.');
-    const garden = await read(gardenId);
-    if (garden.kind !== 'garden') throw new Error('This location is not a Garden.');
-    return { status: 'ready', garden, cruxId: null };
-  }
-  const crux = await read(cruxId);
-  if (crux.kind === 'garden') return { status: 'ready', garden: crux, cruxId: null };
-  if (crux.kind === 'snapshot') throw new Error('Open this version from its Crux’s Growth.');
-  if (!db.gardenMembership) throw new Error('Garden navigation is unavailable on this connection.');
-  const parents = await db.gardenMembership.parents(cruxId);
-  if (!parents.length) return { status: 'unplaced', crux };
-  const choices = parents.map((parent) => ({
-    ...parent,
-    available: parent.available && parent.kind === 'garden',
-  }));
-  const selected =
-    choices.length === 1
-      ? choices[0]
-      : choices.find((parent) => parent.id === gardenId && parent.available);
-  if (!selected) return { status: 'choose', choices };
-  if (!selected.available) throw new Error('The Garden containing this Crux is unavailable.');
-  const garden = await read(selected.id);
-  if (garden.kind !== 'garden') throw new Error('The Garden containing this Crux is unavailable.');
-  return { status: 'ready', garden, cruxId };
+  const result = await readDestination(gardenId, cruxId);
+  if (result.status === 'ready')
+    return { status: 'ready', garden: result.garden, cruxId: result.cruxId };
+  if (result.status === 'choose')
+    return {
+      status: 'choose',
+      choices: result.choices.map((choice) => ({ ...choice, available: true })),
+    };
+  return result;
 }
 
 /** A Garden's name is its own title; the breadcrumb and Home read it at once. */

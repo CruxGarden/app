@@ -170,7 +170,7 @@
     }
   },
   "devDependencies": {
-    "@cruxgarden/local-api": "file:electron/vendor/cruxgarden-local-api-0.0.0-unification.ra1435e5dc008.h2d03f470.tgz",
+    "@cruxgarden/local-api": "file:electron/vendor/cruxgarden-local-api-0.0.0-unification.r849c39af01b0.h74ff9386.tgz",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^19.0.0",

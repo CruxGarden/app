@@ -131,6 +131,7 @@ const api: ElectronBridge = {
       select: (input) => ipcRenderer.invoke('garden-mood:select', input),
     },
     gardenMembership: {
+      navigate: (input) => ipcRenderer.invoke('garden-membership:navigate', input),
       add: (input) => ipcRenderer.invoke('garden-membership:add', input),
       parents: (memberId) => ipcRenderer.invoke('garden-membership:parents', memberId),
       move: (input) => ipcRenderer.invoke('garden-membership:move', input),

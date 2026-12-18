@@ -64,10 +64,10 @@ test('a Crux link resolves its actual Garden and Back returns to the previous lo
       const load = process
         .getBuiltinModule('module')
         .createRequire(path.join(app.getAppPath(), 'package.json'));
-      const { SqliteApi } = load(
-        path.join(app.getAppPath(), 'dist/sqlite-api.js'),
-      ) as typeof import('../src/sqlite-api');
-      const original = SqliteApi.prototype.get;
+      const { LocalGraphRuntime } = load(
+        '@cruxgarden/local-api',
+      ) as typeof import('@cruxgarden/local-api');
+      const original = LocalGraphRuntime.prototype.navigateGarden;
       let release!: () => void;
       let finish!: () => void;
       const held = new Promise<void>((resolve) => {
@@ -79,18 +79,15 @@ test('a Crux link resolves its actual Garden and Back returns to the previous lo
       const state = {
         hit: false,
         release: async () => {
-          SqliteApi.prototype.get = original;
+          LocalGraphRuntime.prototype.navigateGarden = original;
           release();
           await finished;
         },
       };
       (globalThis as unknown as { destinationRead: typeof state }).destinationRead = state;
-      SqliteApi.prototype.get = async function (sql: string, params?: unknown[]) {
-        const result = await original.call(this, sql, params);
-        if (
-          sql === 'SELECT id, title, slug, kind FROM cruxes WHERE id = ? AND deleted IS NULL' &&
-          params?.[0] === id
-        ) {
+      LocalGraphRuntime.prototype.navigateGarden = async function (input, scope) {
+        const result = await original.call(this, input, scope);
+        if (input.cruxId === id) {
           state.hit = true;
           await held;
           finish();
@@ -219,7 +216,7 @@ test('Task routes follow placement changes and recover from unplaced, ambiguous 
     );
     await page.reload();
     await expect(page.getByRole('alert')).toContainText(
-      'The Garden containing this Crux is unavailable',
+      'This Crux or Garden is no longer available',
     );
     await page.evaluate(
       (id) => window.electronAPI!.sqlite.run('UPDATE cruxes SET deleted = NULL WHERE id = ?', [id]),

@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { addGardenConnection } from './connection-helpers';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { launchApp } from './launch';
@@ -151,12 +150,7 @@ test('Garden Home, recursive Navigator, Crux moves and outside agents use the sa
     const settings = await showPane(page, 'Settings');
     await expect(settings).toBeVisible();
     await expect(nav).toBeVisible();
-    await settings
-      .getByRole('switch', { name: 'Agent access for Whole garden', exact: true })
-      .click();
-    const configPath = join(dir, 'userData', 'garden-agent-host', '.crux', 'mcp.json');
-    await expect.poll(() => existsSync(configPath)).toBe(true);
-    const config = JSON.parse(readFileSync(configPath, 'utf8'));
+    const config = await addGardenConnection(page, 'Garden navigation test');
     client = new Client({ name: 'garden-graph-proof', version: '1' });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(config.url), {
