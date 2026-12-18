@@ -42,8 +42,10 @@ export default function Shell() {
   const aiEnabled = useUIStore((s) => s.aiEnabled);
   const rootGarden = useGardenContext((s) => s.root);
   const contexts = new URLSearchParams(location.search).getAll('garden');
-  const gardenId = contexts.length > 1 ? '' : (contexts[0] ?? rootGarden?.id);
   const routeCruxId = /^\/c\/([^/]+)$/.exec(location.pathname)?.[1] ?? null;
+  // Bare Crux links carry no placement preference, even when root is a possible parent.
+  const gardenId =
+    contexts.length > 1 ? '' : (contexts[0] ?? (routeCruxId ? undefined : rootGarden?.id));
   const revision = useGardenContext((s) => s.revision);
   // Only the resolved Garden/Crux pair unlocks its content. Task/Growth query
   // changes do not tear down an already resolved workspace.

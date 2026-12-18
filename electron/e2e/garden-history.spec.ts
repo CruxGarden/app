@@ -34,10 +34,13 @@ test('Back and Forward follow visited Garden and Crux routes, not containment', 
     await forward.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(rootUrl);
+    await expect(page.getByTestId('pane-body-home')).toBeVisible();
     await expect(forward).toBeDisabled();
     // Native history traversal updates exactly the same controls.
     await page.goBack();
     await expect(page).toHaveURL(projectUrl);
+    // History updates the URL before the owner resolves the active workspace.
+    await expect(page.locator(`[data-workspace-id="${project}"]`)).toBeVisible();
     await expect(forward).toBeEnabled();
     await page.getByRole('button', { name: 'Garden location', exact: true }).click();
     await page

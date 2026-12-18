@@ -194,6 +194,9 @@ test('Task routes follow placement changes and recover from unplaced, ambiguous 
       { studio, target },
     );
     const ambiguous = new URL(taskUrl);
+    ambiguous.searchParams.delete('garden');
+    await page.goto(ambiguous.href);
+    await expect(page.getByRole('region', { name: 'Choose Garden' })).toBeVisible();
     ambiguous.searchParams.set('garden', '00000000-0000-4000-8000-000000000001');
     await page.goto(ambiguous.href);
     const choices = page.getByRole('region', { name: 'Choose Garden' });
