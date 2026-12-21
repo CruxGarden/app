@@ -153,7 +153,7 @@ export default function Downloads() {
               ) : (
                 <span className="disk">Direct disk image (.raw.zst)</span>
               ))}
-            {key === 'os' && system && (
+            {key === 'os' && (
               <div className="test-iso">
                 <a href={testBase + 'Crux-Garden-OS-' + arch + '.iso'}>
                   Unsigned test ISO ({arch === 'arm64' ? '2.6' : '5.2'} GB)
