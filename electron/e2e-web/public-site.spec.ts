@@ -693,11 +693,21 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       new RegExp('-' + arch + '\\.iso$'),
     );
+    const testBase = 'https://iso.crux.garden/testing/os/50904861794/' + arch + '/';
+    await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
+      'href',
+      testBase + 'Crux-Garden-OS-' + arch + '.iso',
+    );
+    await expect(page.getByRole('link', { name: /Test guide/ })).toHaveAttribute(
+      'href',
+      testBase + 'TESTING.txt',
+    );
     await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveCount(
       machine.startsWith('win') ? 1 : 0,
     );
   }
   await page.getByRole('button', { name: 'App', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveCount(0);
   await platform.selectOption('mac');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
   for (const [host, filename] of [

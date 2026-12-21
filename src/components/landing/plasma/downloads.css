@@ -112,6 +112,14 @@
       display: block;
       text-align: center;
     }
+    .test-iso {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 16px;
+      font-size: 15px;
+    }
     .caution {
       font-size: 14px;
       margin: 18px 0;
