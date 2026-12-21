@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  appRun,
+  appBase,
   appVersion,
   teamApp,
   detect,
@@ -25,19 +25,11 @@ const appHosts = {
 
 export default function Downloads() {
   const [product, choose] = useState<Product>('home');
-  const [now, setNow] = useState(Date.now);
   const [hint, setHint] = useState<Arch>();
   const [destination, setDestination] = useState<Machine>();
   const [computer, setComputer] = useState<Host>();
   useEffect(() => {
     void detect(navigator).then(setHint);
-    const refresh = () => setNow(Date.now());
-    const timer = window.setInterval(refresh, 30000);
-    window.addEventListener('focus', refresh);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-    };
   }, []);
   const suggested = suggest(navigator.userAgent, hint);
   const machine = destination ?? suggested.machine;
@@ -46,8 +38,8 @@ export default function Downloads() {
   const mac = machine === 'apple' || machine === 'intel';
   const windows = machine === 'windows' || machine === 'winarm';
   const inTesting = host === 'mac' || host === 'windows';
-  const app = product === 'home' ? teamApp(host, now) : undefined;
-  const unavailable = !system && inTesting && !app;
+  const app = product === 'home';
+  const unavailable = product === 'installer' && inTesting;
   const arch = machines[machine].arch;
   const { file, disk, guide, notes } =
     system || inTesting ? release('os', arch) : release(product, host);
@@ -68,13 +60,10 @@ export default function Downloads() {
       : (arch === 'arm64'
           ? 'Check ARM64 UEFI support first. '
           : 'Physical hardware and Secure Boot are untested. ') + warning,
-    home: app
-      ? 'Unsigned team preview. Sign in to GitHub and unzip the download to find the ' +
-        app.format +
-        ' file. Available until December 28.'
-      : inTesting
-        ? 'The team preview has expired. The standalone app is available on Fedora 44.'
-        : 'The app opens as Crux Garden Home on Fedora Linux 44.',
+    home:
+      'Unsigned test build ' +
+      appVersion +
+      '. Your computer may block installation. Keep security protections enabled.',
     installer: inTesting
       ? 'The ' +
         hosts[host] +
@@ -131,18 +120,15 @@ export default function Downloads() {
         </svg>
       </div>
       {unavailable ? (
-        <button
-          className="primary"
-          onClick={() => (product === 'home' ? setComputer('x86_64') : choose('os'))}
-        >
-          {product === 'home' ? 'View Fedora app' : 'View OS images'}
+        <button className="primary" onClick={() => choose('os')}>
+          View OS images
         </button>
       ) : (
-        <a className="primary" href={app?.file ?? file}>
+        <a className="primary" href={app ? teamApp(host) : file}>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>
-          Download {app ? 'app preview' : system ? 'ISO' : products[product].label + ' RPM'}
+          Download {app ? 'test app' : system ? 'ISO' : products[product].label + ' RPM'}
         </a>
       )}
       <div className="choices-copy" aria-live="polite">
@@ -164,11 +150,13 @@ export default function Downloads() {
       <footer>
         {app ? (
           <>
-            {inTesting ? <a href={appRun}>Build details</a> : <a href={file}>Released App RPM</a>}
-            <a href={appRun + '/artifacts/17484230966'}>All apps {appVersion} ↗</a>
+            <a href={appBase + 'TESTING.txt'}>Verify and install</a>
+            {inTesting ? (
+              <a href={appBase + 'SHA256SUMS'}>Checksums ↗</a>
+            ) : (
+              <a href={file}>Released App RPM ↗</a>
+            )}
           </>
-        ) : product === 'home' && unavailable ? (
-          <a href={appRun}>Build details ↗</a>
         ) : (
           <>
             <a href={guide}>{unavailable ? 'OS installation guide' : 'Verify and install'}</a>

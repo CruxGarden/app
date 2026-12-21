@@ -89,18 +89,15 @@ export function suggest(agent: string, arch?: Arch): { machine: Machine; host: H
   return { machine: arch ?? 'x86_64', host: arch ?? 'x86_64' };
 }
 
-// Short-lived Actions downloads are separate from the signed release channel.
-const appArtifacts = {
-  mac: [17484210796, 'DMG'],
-  windows: [17483937630, 'EXE'],
-  x86_64: [17483267043, 'RPM'],
-  arm64: [17483943018, 'RPM'],
-} as const;
-export const appRun = repo + '/actions/runs/50904861646';
+// Immutable standalone test downloads. Never pass these to a release updater.
 export const appVersion = '0.1.153';
-export const appExpiry = Date.parse('2026-12-28T21:48:00Z');
-export function teamApp(host: Host, now: number) {
-  if (now >= appExpiry) return;
-  const [id, format] = appArtifacts[host];
-  return { file: appRun + '/artifacts/' + id, format };
+export const appBase = 'https://iso.crux.garden/testing/home/' + appVersion + '/';
+const appPackages = {
+  mac: 'macOS-arm64.dmg',
+  windows: 'Windows-x64.exe',
+  x86_64: 'Fedora44-x86_64.rpm',
+  arm64: 'Fedora44-aarch64.rpm',
+};
+export function teamApp(host: Host) {
+  return appBase + 'Crux-Garden-Home-' + appVersion + '-' + appPackages[host];
 }

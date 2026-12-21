@@ -679,7 +679,6 @@ test('public previews follow the target machine and keep the signup separate', a
 });
 
 test('Mac and Windows visitors see compatible choices before downloading', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-22T00:00:00Z'));
   await page.goto('/#downloads');
   await page.getByRole('button', { name: 'OS', exact: true }).click();
   const platform = page.locator('#platform');
@@ -701,23 +700,20 @@ test('Mac and Windows visitors see compatible choices before downloading', async
   await page.getByRole('button', { name: 'App', exact: true }).click();
   await platform.selectOption('mac');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
-  for (const [host, id] of [
-    ['mac', '17484210796'],
-    ['windows', '17483937630'],
-    ['x86_64', '17483267043'],
-    ['arm64', '17483943018'],
+  for (const [host, filename] of [
+    ['mac', 'macOS-arm64.dmg'],
+    ['windows', 'Windows-x64.exe'],
+    ['x86_64', 'Fedora44-x86_64.rpm'],
+    ['arm64', 'Fedora44-aarch64.rpm'],
   ]) {
     await platform.selectOption(host);
-    await expect(page.getByRole('link', { name: 'Download app preview' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
       'href',
-      'https://github.com/CruxGarden/crux-garden/actions/runs/50904861646/artifacts/' + id,
+      'https://iso.crux.garden/testing/home/0.1.153/Crux-Garden-Home-0.1.153-' + filename,
     );
+    await expect(page.getByText(/Unsigned test build/)).toBeVisible();
     await expect(page.getByText(/virtual machine/).filter({ visible: true })).toHaveCount(0);
   }
-  await page.clock.setFixedTime(new Date('2026-12-29T00:00:00Z'));
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByRole('link', { name: 'Download app preview' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Download App RPM' })).toBeVisible();
   await page.getByRole('button', { name: 'Installer' }).click();
   await platform.selectOption('windows');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
