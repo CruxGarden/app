@@ -18,22 +18,26 @@ import './downloads.css';
 
 const tabs: Product[] = ['home', 'os', 'installer'];
 const appHosts = {
-  ...hosts,
   mac: 'macOS · Apple silicon',
+  macIntel: 'macOS · Intel',
   windows: 'Windows · Intel or AMD (x64)',
+  x86_64: hosts.x86_64,
+  arm64: hosts.arm64,
 };
 
 export default function Downloads() {
   const [product, choose] = useState<Product>('home');
   const [hint, setHint] = useState<Arch>();
   const [destination, setDestination] = useState<Machine>();
-  const [computer, setComputer] = useState<Host>();
+  const [computer, setComputer] = useState<Host | 'macIntel'>();
   useEffect(() => {
     void detect(navigator).then(setHint);
   }, []);
   const suggested = suggest(navigator.userAgent, hint);
   const machine = destination ?? suggested.machine;
-  const host = computer ?? suggested.host;
+  const appHost = computer ?? (suggested.machine === 'intel' ? 'macIntel' : suggested.host);
+  const host = appHost === 'macIntel' ? 'mac' : appHost;
+  const appDocs = appHost === 'macIntel' ? appBase + 'intel/' : appBase;
   const system = product === 'os';
   const mac = machine === 'apple' || machine === 'intel';
   const windows = machine === 'windows' || machine === 'winarm';
@@ -49,7 +53,10 @@ export default function Downloads() {
       : windows
         ? 'Try Crux Garden OS in a virtual machine on Windows or make a USB drive for a spare PC.'
         : 'Try Crux Garden OS in a virtual machine or install it from USB on a spare computer.',
-    home: 'Install Crux Garden Home on your computer. Keep your current operating system.',
+    home:
+      host === 'mac'
+        ? 'Install Crux Garden Home on macOS. Check About This Mac for your chip or processor.'
+        : 'Install Crux Garden Home on your computer. Keep your current operating system.',
     installer:
       'Create a bootable USB drive. The Installer downloads and verifies Crux Garden OS before you write it.',
   };
@@ -98,9 +105,11 @@ export default function Downloads() {
       <div className="lighting">
         <select
           id="platform"
-          value={system ? machine : host}
+          value={system ? machine : app ? appHost : host}
           onChange={(e) =>
-            system ? setDestination(e.target.value as Machine) : setComputer(e.target.value as Host)
+            system
+              ? setDestination(e.target.value as Machine)
+              : setComputer(e.target.value as keyof typeof appHosts)
           }
         >
           {system
@@ -124,7 +133,7 @@ export default function Downloads() {
           View OS images
         </button>
       ) : (
-        <a className="primary" href={app ? teamApp(host) : file}>
+        <a className="primary" href={app ? teamApp(appHost) : file}>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>
@@ -150,9 +159,9 @@ export default function Downloads() {
       <footer>
         {app ? (
           <>
-            <a href={appBase + 'TESTING.txt'}>Verify and install</a>
+            <a href={appDocs + 'TESTING.txt'}>Verify and install</a>
             {inTesting ? (
-              <a href={appBase + 'SHA256SUMS'}>Checksums ↗</a>
+              <a href={appDocs + 'SHA256SUMS'}>Checksums ↗</a>
             ) : (
               <a href={file}>Released App RPM ↗</a>
             )}

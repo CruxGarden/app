@@ -94,10 +94,11 @@ export const appVersion = '0.1.153';
 export const appBase = 'https://iso.crux.garden/testing/home/' + appVersion + '/';
 const appPackages = {
   mac: 'macOS-arm64.dmg',
+  macIntel: 'macOS-x86_64.dmg',
   windows: 'Windows-x64.exe',
   x86_64: 'Fedora44-x86_64.rpm',
   arm64: 'Fedora44-aarch64.rpm',
 };
-export function teamApp(host: Host) {
+export function teamApp(host: keyof typeof appPackages) {
   return appBase + 'Crux-Garden-Home-' + appVersion + '-' + appPackages[host];
 }
