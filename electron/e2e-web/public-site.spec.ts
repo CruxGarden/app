@@ -693,15 +693,26 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       new RegExp('-' + arch + '\\.iso$'),
     );
+    const testBase = 'https://iso.crux.garden/testing/os/50904861794/' + arch + '/';
+    await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
+      'href',
+      testBase + 'Crux-Garden-OS-' + arch + '.iso',
+    );
+    await expect(page.getByRole('link', { name: /Test guide/ })).toHaveAttribute(
+      'href',
+      testBase + 'TESTING.txt',
+    );
     await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveCount(
       machine.startsWith('win') ? 1 : 0,
     );
   }
   await page.getByRole('button', { name: 'App', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveCount(0);
   await platform.selectOption('mac');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
   for (const [host, filename] of [
     ['mac', 'macOS-arm64.dmg'],
+    ['macIntel', 'macOS-x86_64.dmg'],
     ['windows', 'Windows-x64.exe'],
     ['x86_64', 'Fedora44-x86_64.rpm'],
     ['arm64', 'Fedora44-aarch64.rpm'],
@@ -711,6 +722,18 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       'https://iso.crux.garden/testing/home/0.1.153/Crux-Garden-Home-0.1.153-' + filename,
     );
+    if (host.startsWith('mac')) {
+      const base =
+        'https://iso.crux.garden/testing/home/0.1.153/' + (host === 'macIntel' ? 'intel/' : '');
+      await expect(page.getByRole('link', { name: /Checksums/ })).toHaveAttribute(
+        'href',
+        base + 'SHA256SUMS',
+      );
+      await expect(page.getByRole('link', { name: 'Verify and install' })).toHaveAttribute(
+        'href',
+        base + 'TESTING.txt',
+      );
+    }
     await expect(page.getByText(/Unsigned test build/)).toBeVisible();
     await expect(page.getByText(/virtual machine/).filter({ visible: true })).toHaveCount(0);
   }
