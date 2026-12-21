@@ -639,6 +639,11 @@ test('public previews follow the target machine and keep the signup separate', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('link', { name: 'Downloads' }).click();
+  await expect(page.getByRole('button', { name: 'App', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'OS', exact: true }).click();
   await page.getByRole('combobox', { name: /Where will/ }).selectOption('arm64');
   await expect(page.getByRole('link', { name: 'Download ISO' })).toHaveAttribute(
     'href',
@@ -651,7 +656,7 @@ test('public previews follow the target machine and keep the signup separate', a
   for (const product of ['App', 'Installer']) {
     await page.getByRole('button', { name: product, exact: true }).click();
     await page.locator('#platform').selectOption('arm64');
-    await expect(page.getByRole('link', { name: /Download .* RPM/ })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /(?:Download|Released) .* RPM/ })).toHaveAttribute(
       'href',
       new RegExp((product === 'App' ? 'home' : 'installer') + '-preview-.*-aarch64.rpm$'),
     );
@@ -675,6 +680,7 @@ test('public previews follow the target machine and keep the signup separate', a
 
 test('Mac and Windows visitors see compatible choices before downloading', async ({ page }) => {
   await page.goto('/#downloads');
+  await page.getByRole('button', { name: 'OS', exact: true }).click();
   const platform = page.locator('#platform');
   for (const [machine, arch] of [
     ['apple', 'arm64'],
@@ -694,8 +700,20 @@ test('Mac and Windows visitors see compatible choices before downloading', async
   await page.getByRole('button', { name: 'App', exact: true }).click();
   await platform.selectOption('mac');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Try the OS/ }).click();
-  await expect(platform).toHaveValue('apple');
+  for (const [host, filename] of [
+    ['mac', 'macOS-arm64.dmg'],
+    ['windows', 'Windows-x64.exe'],
+    ['x86_64', 'Fedora44-x86_64.rpm'],
+    ['arm64', 'Fedora44-aarch64.rpm'],
+  ]) {
+    await platform.selectOption(host);
+    await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
+      'href',
+      'https://iso.crux.garden/testing/home/0.1.153/Crux-Garden-Home-0.1.153-' + filename,
+    );
+    await expect(page.getByText(/Unsigned test build/)).toBeVisible();
+    await expect(page.getByText(/virtual machine/).filter({ visible: true })).toHaveCount(0);
+  }
   await page.getByRole('button', { name: 'Installer' }).click();
   await platform.selectOption('windows');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
@@ -705,7 +723,7 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     /-x86_64.rpm$/,
   );
   await page.getByRole('button', { name: 'OS', exact: true }).click();
-  await expect(platform).toHaveValue('apple');
+  await expect(platform).toHaveValue('winarm');
 });
 
 test('manual light starts on selection and survives navigation without moving controls', async ({

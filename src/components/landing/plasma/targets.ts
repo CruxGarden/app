@@ -88,3 +88,16 @@ export function suggest(agent: string, arch?: Arch): { machine: Machine; host: H
   }
   return { machine: arch ?? 'x86_64', host: arch ?? 'x86_64' };
 }
+
+// Immutable standalone test downloads. Never pass these to a release updater.
+export const appVersion = '0.1.153';
+export const appBase = 'https://iso.crux.garden/testing/home/' + appVersion + '/';
+const appPackages = {
+  mac: 'macOS-arm64.dmg',
+  windows: 'Windows-x64.exe',
+  x86_64: 'Fedora44-x86_64.rpm',
+  arm64: 'Fedora44-aarch64.rpm',
+};
+export function teamApp(host: Host) {
+  return appBase + 'Crux-Garden-Home-' + appVersion + '-' + appPackages[host];
+}
