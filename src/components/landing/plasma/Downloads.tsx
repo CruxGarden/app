@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+  appRun,
+  appVersion,
+  teamApp,
   detect,
   hosts,
   machines,
@@ -13,15 +16,28 @@ import {
 } from './targets';
 import './downloads.css';
 
-const tabs = Object.keys(products) as Product[];
+const tabs: Product[] = ['home', 'os', 'installer'];
+const appHosts = {
+  ...hosts,
+  mac: 'macOS · Apple silicon',
+  windows: 'Windows · Intel or AMD (x64)',
+};
 
 export default function Downloads() {
-  const [product, choose] = useState<Product>('os');
+  const [product, choose] = useState<Product>('home');
+  const [now, setNow] = useState(Date.now);
   const [hint, setHint] = useState<Arch>();
   const [destination, setDestination] = useState<Machine>();
   const [computer, setComputer] = useState<Host>();
   useEffect(() => {
     void detect(navigator).then(setHint);
+    const refresh = () => setNow(Date.now());
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
   const suggested = suggest(navigator.userAgent, hint);
   const machine = destination ?? suggested.machine;
@@ -30,7 +46,8 @@ export default function Downloads() {
   const mac = machine === 'apple' || machine === 'intel';
   const windows = machine === 'windows' || machine === 'winarm';
   const inTesting = host === 'mac' || host === 'windows';
-  const unavailable = !system && inTesting;
+  const app = product === 'home' ? teamApp(host, now) : undefined;
+  const unavailable = !system && inTesting && !app;
   const arch = machines[machine].arch;
   const { file, disk, guide, notes } =
     system || inTesting ? release('os', arch) : release(product, host);
@@ -40,7 +57,7 @@ export default function Downloads() {
       : windows
         ? 'Try Crux Garden OS in a virtual machine on Windows or make a USB drive for a spare PC.'
         : 'Try Crux Garden OS in a virtual machine or install it from USB on a spare computer.',
-    home: 'Explore the Garden in a window or full screen. Choose Play demo in Settings for a guided tour.',
+    home: 'Install Crux Garden Home on your computer. Keep your current operating system.',
     installer:
       'Create a bootable USB drive. The Installer downloads and verifies Crux Garden OS before you write it.',
   };
@@ -51,25 +68,19 @@ export default function Downloads() {
       : (arch === 'arm64'
           ? 'Check ARM64 UEFI support first. '
           : 'Physical hardware and Secure Boot are untested. ') + warning,
-    home: inTesting
-      ? 'The ' +
-        hosts[host] +
-        ' app is in testing. The standalone preview is available on Fedora Linux 44.'
-      : 'The app opens as Crux Garden Home on Fedora Linux 44.',
+    home: app
+      ? 'Unsigned team preview. Sign in to GitHub and unzip the download to find the ' +
+        app.format +
+        ' file. Available until December 28.'
+      : inTesting
+        ? 'The team preview has expired. The standalone app is available on Fedora 44.'
+        : 'The app opens as Crux Garden Home on Fedora Linux 44.',
     installer: inTesting
       ? 'The ' +
         hosts[host] +
         ' installer is in testing. You can download the OS image directly and use a USB writer.'
       : warning,
   };
-  function showOS() {
-    // A VM runs on the selected host. A USB drive may boot another machine.
-    if (product === 'home') {
-      if (host === 'mac') setDestination(arch === 'arm64' ? 'apple' : 'intel');
-      if (host === 'windows') setDestination(arch === 'arm64' ? 'winarm' : 'windows');
-    }
-    choose('os');
-  }
   return (
     <section className="downloads" aria-label="Preview downloads">
       <title>Downloads · Crux Garden</title>
@@ -109,7 +120,7 @@ export default function Downloads() {
                   {label}
                 </option>
               ))
-            : Object.entries(hosts).map(([key, label]) => (
+            : Object.entries(product === 'home' ? appHosts : hosts).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
@@ -120,15 +131,18 @@ export default function Downloads() {
         </svg>
       </div>
       {unavailable ? (
-        <button className="primary" onClick={showOS}>
-          {product === 'home' ? 'Try the OS in a virtual machine' : 'View OS images'}
+        <button
+          className="primary"
+          onClick={() => (product === 'home' ? setComputer('x86_64') : choose('os'))}
+        >
+          {product === 'home' ? 'View Fedora app' : 'View OS images'}
         </button>
       ) : (
-        <a className="primary" href={file}>
+        <a className="primary" href={app?.file ?? file}>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>
-          Download {system ? 'ISO' : products[product].label + ' RPM'}
+          Download {app ? 'app preview' : system ? 'ISO' : products[product].label + ' RPM'}
         </a>
       )}
       <div className="choices-copy" aria-live="polite">
@@ -148,8 +162,21 @@ export default function Downloads() {
         ))}
       </div>
       <footer>
-        <a href={guide}>{unavailable ? 'OS installation guide' : 'Verify and install'}</a>
-        <a href={notes}>{unavailable ? 'OS preview' : 'Preview ' + products[product].version} ↗</a>
+        {app ? (
+          <>
+            {inTesting ? <a href={appRun}>Build details</a> : <a href={file}>Released App RPM</a>}
+            <a href={appRun + '/artifacts/17484230966'}>All apps {appVersion} ↗</a>
+          </>
+        ) : product === 'home' && unavailable ? (
+          <a href={appRun}>Build details ↗</a>
+        ) : (
+          <>
+            <a href={guide}>{unavailable ? 'OS installation guide' : 'Verify and install'}</a>
+            <a href={notes}>
+              {unavailable ? 'OS preview' : 'Preview ' + products[product].version} ↗
+            </a>
+          </>
+        )}
       </footer>
     </section>
   );
