@@ -693,7 +693,8 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       new RegExp('-' + arch + '\\.iso$'),
     );
-    const testBase = 'https://iso.crux.garden/testing/os/50904861794/' + arch + '/';
+    const build = arch === 'x86_64' ? '51431216629' : '50904861794';
+    const testBase = 'https://iso.crux.garden/testing/os/' + build + '/' + arch + '/';
     await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
       'href',
       testBase + 'Crux-Garden-OS-' + arch + '.iso',
