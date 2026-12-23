@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { detect, release, suggest } from './targets';
+import { detect, release, suggest, testInstaller } from './targets';
 describe('public Plasma previews', () => {
+  it.each([
+    ['x86_64', '51431216629'],
+    ['arm64', '50904861794'],
+  ] as const)(
+    'keeps the %s test ISO and guide together and separate from releases',
+    (arch, run) => {
+      const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
+      expect(testInstaller(arch).file).toBe(base + 'Crux-Garden-OS-' + arch + '.iso');
+      expect(testInstaller(arch).guide).toBe(base + 'TESTING.txt');
+      expect(release('os', arch).file).not.toContain('/testing/');
+    },
+  );
   it('maps ARM to each channel and never mixes desktop and OS images', () => {
     expect(release('os', 'arm64').disk).toMatch(/-arm64\.raw\.zst$/);
     expect(release('os', 'x86_64').file).toMatch(/-x86_64\.iso$/);
