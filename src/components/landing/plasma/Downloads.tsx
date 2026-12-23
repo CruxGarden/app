@@ -3,6 +3,7 @@ import {
   appBase,
   appVersion,
   teamApp,
+  testInstaller,
   detect,
   hosts,
   machines,
@@ -47,7 +48,7 @@ export default function Downloads() {
   const arch = machines[machine].arch;
   const { file, disk, guide, notes } =
     system || inTesting ? release('os', arch) : release(product, host);
-  const testBase = 'https://iso.crux.garden/testing/os/50904861794/' + arch + '/';
+  const test = testInstaller(arch);
   const descriptions = {
     os: mac
       ? 'Run Crux Garden OS in a virtual machine on your Mac. Choose the chip listed in About This Mac.'
@@ -155,10 +156,8 @@ export default function Downloads() {
               ))}
             {key === 'os' && (
               <div className="test-iso">
-                <a href={testBase + 'Crux-Garden-OS-' + arch + '.iso'}>
-                  Unsigned test ISO ({arch === 'arm64' ? '2.6' : '5.2'} GB)
-                </a>
-                <a href={testBase + 'TESTING.txt'}>Test guide &amp; checksum ↗</a>
+                <a href={test.file}>Unsigned test ISO ({test.size})</a>
+                <a href={test.guide}>Test guide &amp; checksum ↗</a>
               </div>
             )}
             <p className="caution">{cautions[key]}</p>

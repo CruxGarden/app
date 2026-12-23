@@ -10,6 +10,17 @@ export const products = {
 export type Product = keyof typeof products;
 export type Arch = 'x86_64' | 'arm64';
 
+// Each architecture advances only after its own offline install and disk boot checks.
+export function testInstaller(arch: Arch) {
+  const run = arch === 'x86_64' ? '51431216629' : '50904861794';
+  const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
+  return {
+    file: base + 'Crux-Garden-OS-' + arch + '.iso',
+    guide: base + 'TESTING.txt',
+    size: arch === 'x86_64' ? '5.3 GB' : '2.6 GB',
+  };
+}
+
 export function release(product: Product, arch: Arch) {
   const { tag, version } = products[product];
   const prefix = 'https://iso.crux.garden/' + tag + '/Crux-Garden-OS-' + os + '-' + arch;
