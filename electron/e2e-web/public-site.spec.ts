@@ -693,7 +693,7 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       new RegExp('-' + arch + '\\.iso$'),
     );
-    const build = arch === 'x86_64' ? '51431216629' : '50904861794';
+    const build = '51791949087';
     const testBase = 'https://iso.crux.garden/testing/os/' + build + '/' + arch + '/';
     await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
       'href',
@@ -721,11 +721,10 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     await platform.selectOption(host);
     await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
       'href',
-      'https://iso.crux.garden/testing/home/0.1.153/Crux-Garden-Home-0.1.153-' + filename,
+      'https://iso.crux.garden/testing/home/0.1.311/Crux-Garden-Home-0.1.311-' + filename,
     );
     if (host.startsWith('mac')) {
-      const base =
-        'https://iso.crux.garden/testing/home/0.1.153/' + (host === 'macIntel' ? 'intel/' : '');
+      const base = 'https://iso.crux.garden/testing/home/0.1.311/';
       await expect(page.getByRole('link', { name: /Checksums/ })).toHaveAttribute(
         'href',
         base + 'SHA256SUMS',
@@ -739,6 +738,27 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     await expect(page.getByText(/virtual machine/).filter({ visible: true })).toHaveCount(0);
   }
   await page.getByRole('button', { name: 'Installer' }).click();
+  await platform.selectOption('macIntel');
+  await expect(page.getByRole('button', { name: 'View OS images' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download test installer' })).toHaveCount(0);
+  for (const [host, file] of [
+    ['mac', 'Crux-Garden-Installer.dmg'],
+    ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
+    ['x86_64', 'crux-garden-installer-preview-0.1.49-x86_64.rpm'],
+    ['arm64', 'crux-garden-installer-preview-0.1.49-aarch64.rpm'],
+  ]) {
+    await platform.selectOption(host);
+    const base = 'https://iso.crux.garden/testing/installer/0.1.49/';
+    await expect(page.getByRole('link', { name: 'Download test installer' })).toHaveAttribute(
+      'href',
+      base + file,
+    );
+    await expect(page.getByRole('link', { name: 'Verify and install' })).toHaveAttribute(
+      'href',
+      base + 'TESTING.txt',
+    );
+    await expect(page.getByText(/Unsigned test helper/)).toBeVisible();
+  }
   await platform.selectOption('windows');
   await expect(page.getByRole('link', { name: /RPM/ })).toHaveCount(0);
   await platform.selectOption('x86_64');

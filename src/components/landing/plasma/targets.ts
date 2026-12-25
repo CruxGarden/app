@@ -12,7 +12,7 @@ export type Arch = 'x86_64' | 'arm64';
 
 // Each architecture advances only after its own offline install and disk boot checks.
 export function testInstaller(arch: Arch) {
-  const run = arch === 'x86_64' ? '51431216629' : '50904861794';
+  const run = '51791949087';
   const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
   return {
     file: base + 'Crux-Garden-OS-' + arch + '.iso',
@@ -101,7 +101,7 @@ export function suggest(agent: string, arch?: Arch): { machine: Machine; host: H
 }
 
 // Immutable standalone test downloads. Never pass these to a release updater.
-export const appVersion = '0.1.153';
+export const appVersion = '0.1.311';
 export const appBase = 'https://iso.crux.garden/testing/home/' + appVersion + '/';
 const appPackages = {
   mac: 'macOS-arm64.dmg',
@@ -112,4 +112,16 @@ const appPackages = {
 };
 export function teamApp(host: keyof typeof appPackages) {
   return appBase + 'Crux-Garden-Home-' + appVersion + '-' + appPackages[host];
+}
+
+export const helperVersion = '0.1.49';
+export const helperBase = 'https://iso.crux.garden/testing/installer/' + helperVersion + '/';
+const helpers = {
+  mac: 'Crux-Garden-Installer.dmg',
+  windows: 'Crux-Garden-Installer-Setup-x64.exe',
+  x86_64: 'crux-garden-installer-preview-' + helperVersion + '-x86_64.rpm',
+  arm64: 'crux-garden-installer-preview-' + helperVersion + '-aarch64.rpm',
+};
+export function teamHelper(host: Host) {
+  return helperBase + helpers[host];
 }

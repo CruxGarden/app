@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { detect, release, suggest, testInstaller } from './targets';
+import { detect, release, suggest, teamHelper, testInstaller } from './targets';
 describe('public Plasma previews', () => {
   it.each([
-    ['x86_64', '51431216629'],
-    ['arm64', '50904861794'],
+    ['x86_64', '51791949087'],
+    ['arm64', '51791949087'],
   ] as const)(
     'keeps the %s test ISO and guide together and separate from releases',
     (arch, run) => {
@@ -50,4 +50,13 @@ describe('public Plasma previews', () => {
       }),
     ).toBe('x86_64');
   });
+});
+
+it.each([
+  ['mac', 'Crux-Garden-Installer.dmg'],
+  ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
+  ['x86_64', 'crux-garden-installer-preview-0.1.49-x86_64.rpm'],
+  ['arm64', 'crux-garden-installer-preview-0.1.49-aarch64.rpm'],
+] as const)('uses the unsigned helper for %s', (host, filename) => {
+  expect(teamHelper(host)).toBe('https://iso.crux.garden/testing/installer/0.1.49/' + filename);
 });
