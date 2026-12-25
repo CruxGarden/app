@@ -1,30 +1,31 @@
-// Reviewed public builds. Promote these together after checking signature and provenance.
+import { fallback } from './catalog';
 const repo = 'https://github.com/CruxGarden/crux-garden';
-const os = '0.2.0-alpha.39';
-const fedora = 'fedora-preview-4';
 export const products = {
-  os: { label: 'OS', title: 'Crux Garden OS', version: os, tag: 'os-v' + os },
-  home: { label: 'App', title: 'Crux Garden App', version: '0.1.50', tag: fedora },
-  installer: { label: 'Installer', title: 'OS Installer', version: '0.1.37', tag: fedora },
+  os: { label: 'OS', title: 'Crux Garden OS' },
+  home: { label: 'App', title: 'Crux Garden App' },
+  installer: { label: 'Installer', title: 'OS Installer' },
 };
 export type Product = keyof typeof products;
 export type Arch = 'x86_64' | 'arm64';
 
 // Each architecture advances only after its own offline install and disk boot checks.
-export function testInstaller(arch: Arch) {
-  const run = '51791949087';
+export function testInstaller(arch: Arch, tests = fallback.tests) {
+  const { run, bytes } = tests[arch];
   const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
   return {
     file: base + 'Crux-Garden-OS-' + arch + '.iso',
     guide: base + 'TESTING.txt',
-    size: arch === 'x86_64' ? '5.3 GB' : '2.7 GB',
+    size: (bytes / 1e9).toFixed(1) + ' GB',
   };
 }
 
-export function release(product: Product, arch: Arch) {
-  const { tag, version } = products[product];
+export function release(product: Product, arch: Arch, catalog = fallback) {
+  const os = '0.2.0-alpha.' + catalog.preview;
+  const tag = product === 'os' ? 'os-v' + os : 'fedora-preview-' + catalog.fedora.number;
+  const version = product === 'os' ? os : catalog.fedora[product];
   const prefix = 'https://iso.crux.garden/' + tag + '/Crux-Garden-OS-' + os + '-' + arch;
   return {
+    version,
     notes: repo + '/releases/tag/' + tag,
     guide:
       repo +
@@ -101,8 +102,9 @@ export function suggest(agent: string, arch?: Arch): { machine: Machine; host: H
 }
 
 // Immutable standalone test downloads. Never pass these to a release updater.
-export const appVersion = '0.1.311';
-export const appBase = 'https://iso.crux.garden/testing/home/' + appVersion + '/';
+export function testBase(product: 'home' | 'installer', tests = fallback.tests) {
+  return 'https://iso.crux.garden/testing/' + product + '/0.1.' + tests[product] + '/';
+}
 const appPackages = {
   mac: 'macOS-arm64.dmg',
   macIntel: 'macOS-x86_64.dmg',
@@ -110,18 +112,20 @@ const appPackages = {
   x86_64: 'Fedora44-x86_64.rpm',
   arm64: 'Fedora44-aarch64.rpm',
 };
-export function teamApp(host: keyof typeof appPackages) {
-  return appBase + 'Crux-Garden-Home-' + appVersion + '-' + appPackages[host];
+export function teamApp(host: keyof typeof appPackages, tests = fallback.tests) {
+  return testBase('home', tests) + 'Crux-Garden-Home-0.1.' + tests.home + '-' + appPackages[host];
 }
 
-export const helperVersion = '0.1.49';
-export const helperBase = 'https://iso.crux.garden/testing/installer/' + helperVersion + '/';
-const helpers = {
-  mac: 'Crux-Garden-Installer.dmg',
-  windows: 'Crux-Garden-Installer-Setup-x64.exe',
-  x86_64: 'crux-garden-installer-preview-' + helperVersion + '-x86_64.rpm',
-  arm64: 'crux-garden-installer-preview-' + helperVersion + '-aarch64.rpm',
-};
-export function teamHelper(host: Host) {
-  return helperBase + helpers[host];
+export function teamHelper(host: Host, tests = fallback.tests) {
+  const base = testBase('installer', tests);
+  if (host === 'mac') return base + 'Crux-Garden-Installer.dmg';
+  if (host === 'windows') return base + 'Crux-Garden-Installer-Setup-x64.exe';
+  return (
+    base +
+    'crux-garden-installer-preview-0.1.' +
+    tests.installer +
+    '-' +
+    (host === 'arm64' ? 'aarch64' : 'x86_64') +
+    '.rpm'
+  );
 }

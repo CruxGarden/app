@@ -3,7 +3,7 @@ import { detect, release, suggest, teamHelper, testInstaller } from './targets';
 describe('public Plasma previews', () => {
   it.each([
     ['x86_64', '51791949087', 5280825344],
-    ['arm64', '51791949087', 2703142912],
+    ['arm64', '50904861794', 2645741568],
   ] as const)(
     'keeps the %s test ISO and guide together and separate from releases',
     (arch, run, bytes) => {

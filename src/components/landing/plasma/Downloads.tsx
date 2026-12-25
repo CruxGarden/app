@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  appBase,
-  appVersion,
+  testBase,
   teamApp,
   teamHelper,
-  helperBase,
-  helperVersion,
   testInstaller,
   detect,
   hosts,
@@ -18,6 +15,7 @@ import {
   type Machine,
   type Product,
 } from './targets';
+import { fallback, watchDownloads } from './catalog';
 import './downloads.css';
 
 const tabs: Product[] = ['home', 'os', 'installer'];
@@ -30,6 +28,9 @@ const appHosts = {
 };
 
 export default function Downloads() {
+  const [catalog, setCatalog] = useState(fallback);
+  useEffect(() => watchDownloads((patch) => setCatalog((prev) => ({ ...prev, ...patch }))), []);
+  const { tests } = catalog;
   const [product, choose] = useState<Product>('home');
   const [hint, setHint] = useState<Arch>();
   const [destination, setDestination] = useState<Machine>();
@@ -41,17 +42,23 @@ export default function Downloads() {
   const machine = destination ?? suggested.machine;
   const appHost = computer ?? (suggested.machine === 'intel' ? 'macIntel' : suggested.host);
   const host = appHost === 'macIntel' ? 'mac' : appHost;
-  const testBase = product === 'home' ? appBase : helperBase;
+  const docs = testBase(product === 'home' ? 'home' : 'installer', tests);
   const system = product === 'os';
   const mac = machine === 'apple' || machine === 'intel';
   const windows = machine === 'windows' || machine === 'winarm';
   const inTesting = host === 'mac' || host === 'windows';
+  // Only request public GitHub release metadata for the Fedora download choices.
+  const showFedora = !system && !inTesting;
+  useEffect(() => {
+    if (showFedora)
+      return watchDownloads((patch) => setCatalog((prev) => ({ ...prev, ...patch })), true);
+  }, [showFedora]);
   const app = product === 'home';
   const unavailable = product === 'installer' && appHost === 'macIntel';
   const arch = machines[machine].arch;
-  const { file, disk, guide, notes } =
-    system || inTesting ? release('os', arch) : release(product, host);
-  const test = testInstaller(arch);
+  const { file, disk, guide, notes, version } =
+    system || inTesting ? release('os', arch, catalog) : release(product, host, catalog);
+  const test = testInstaller(arch, tests);
   const descriptions = {
     os: mac
       ? 'Run Crux Garden OS in a virtual machine on your Mac. Choose the chip listed in About This Mac.'
@@ -73,12 +80,12 @@ export default function Downloads() {
           ? 'Check ARM64 UEFI support first. '
           : 'Physical hardware and Secure Boot are untested. ') + warning,
     home:
-      'Unsigned test build ' +
-      appVersion +
+      'Unsigned test build 0.1.' +
+      tests.home +
       '. Your computer may block installation. Keep security protections enabled.',
     installer: unavailable
       ? 'No Intel Mac helper is available. Write the ISO with a USB writer. ' + warning
-      : 'Unsigned test helper ' + helperVersion + '. Your computer may block it. ' + warning,
+      : 'Unsigned test helper 0.1.' + tests.installer + '. Your computer may block it. ' + warning,
   };
   return (
     <section className="downloads" aria-label="Preview downloads">
@@ -136,7 +143,10 @@ export default function Downloads() {
           View OS images
         </button>
       ) : (
-        <a className="primary" href={app ? teamApp(appHost) : system ? file : teamHelper(host)}>
+        <a
+          className="primary"
+          href={app ? teamApp(appHost, tests) : system ? file : teamHelper(host, tests)}
+        >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>
@@ -169,13 +179,13 @@ export default function Downloads() {
         {system || unavailable ? (
           <>
             <a href={guide}>OS guide</a>
-            <a href={notes}>Preview {products.os.version} ↗</a>
+            <a href={notes}>Preview {version} ↗</a>
           </>
         ) : (
           <>
-            <a href={testBase + 'TESTING.txt'}>Verify and install</a>
+            <a href={docs + 'TESTING.txt'}>Verify and install</a>
             {inTesting ? (
-              <a href={testBase + 'SHA256SUMS'}>Checksums ↗</a>
+              <a href={docs + 'SHA256SUMS'}>Checksums ↗</a>
             ) : (
               <a href={file}>Released {products[product].label} RPM ↗</a>
             )}

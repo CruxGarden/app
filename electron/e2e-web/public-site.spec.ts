@@ -679,6 +679,7 @@ test('public previews follow the target machine and keep the signup separate', a
 });
 
 test('Mac and Windows visitors see compatible choices before downloading', async ({ page }) => {
+  await page.route('https://iso.crux.garden/testing/latest.json', (route) => route.abort());
   await page.goto('/#downloads');
   await page.getByRole('button', { name: 'OS', exact: true }).click();
   const platform = page.locator('#platform');
@@ -693,7 +694,7 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       new RegExp('-' + arch + '\\.iso$'),
     );
-    const build = '51791949087';
+    const build = arch === 'arm64' ? '50904861794' : '51791949087';
     const testBase = 'https://iso.crux.garden/testing/os/' + build + '/' + arch + '/';
     await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
       'href',
@@ -832,4 +833,37 @@ test('manual light starts on selection and survives navigation without moving co
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
+});
+test('Downloads follows new test packages without changing the signed OS links', async ({
+  page,
+}) => {
+  await page.route('https://iso.crux.garden/testing/latest.json', (r) =>
+    r.fulfill({
+      json: { schema: 1, home: 333, installer: 64, arm64: { run: 52000000001, bytes: 2999999999 } },
+    }),
+  );
+  await page.route('https://iso.crux.garden/os-vpreview/channel.json', (r) =>
+    r.fulfill({ json: { data: 'invalid', signature: 'invalid' } }),
+  );
+  await page.goto('/#downloads');
+  await expect(page.locator('.downloads .primary')).toHaveAttribute(
+    'href',
+    /testing\/home\/0\.1\.333\//,
+  );
+  await page.getByRole('button', { name: 'Installer', exact: true }).click();
+  await page.locator('#platform').selectOption('windows');
+  await expect(page.locator('.downloads .primary')).toHaveAttribute(
+    'href',
+    /testing\/installer\/0\.1\.64\//,
+  );
+  await page.getByRole('button', { name: 'OS', exact: true }).click();
+  await page.locator('#platform').selectOption('arm64');
+  await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
+    'href',
+    /52000000001\/arm64\//,
+  );
+  await expect(page.locator('.downloads .primary')).toHaveAttribute(
+    'href',
+    /os-v0\.2\.0-alpha\.48\//,
+  );
 });
