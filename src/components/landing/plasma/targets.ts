@@ -17,7 +17,7 @@ export function testInstaller(arch: Arch) {
   return {
     file: base + 'Crux-Garden-OS-' + arch + '.iso',
     guide: base + 'TESTING.txt',
-    size: arch === 'x86_64' ? '5.3 GB' : '2.6 GB',
+    size: arch === 'x86_64' ? '5.3 GB' : '2.7 GB',
   };
 }
 

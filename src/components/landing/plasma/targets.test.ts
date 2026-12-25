@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { detect, release, suggest, teamHelper, testInstaller } from './targets';
 describe('public Plasma previews', () => {
   it.each([
-    ['x86_64', '51791949087'],
-    ['arm64', '51791949087'],
+    ['x86_64', '51791949087', 5280825344],
+    ['arm64', '51791949087', 2703142912],
   ] as const)(
     'keeps the %s test ISO and guide together and separate from releases',
-    (arch, run) => {
+    (arch, run, bytes) => {
+      expect(testInstaller(arch).size).toBe((bytes / 1e9).toFixed(1) + ' GB');
       const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
       expect(testInstaller(arch).file).toBe(base + 'Crux-Garden-OS-' + arch + '.iso');
       expect(testInstaller(arch).guide).toBe(base + 'TESTING.txt');
