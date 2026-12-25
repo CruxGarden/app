@@ -5,12 +5,15 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, codex/api-app-unification]
+    branches: [validation/downloads-catalog-c3a0d90]
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   verify:
