@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  appBase,
-  appVersion,
+  testBase,
   teamApp,
+  teamHelper,
   testInstaller,
   detect,
   hosts,
@@ -15,6 +15,7 @@ import {
   type Machine,
   type Product,
 } from './targets';
+import { fallback, watchDownloads } from './catalog';
 import './downloads.css';
 
 const tabs: Product[] = ['home', 'os', 'installer'];
@@ -27,6 +28,9 @@ const appHosts = {
 };
 
 export default function Downloads() {
+  const [catalog, setCatalog] = useState(fallback);
+  useEffect(() => watchDownloads((patch) => setCatalog((prev) => ({ ...prev, ...patch }))), []);
+  const { tests } = catalog;
   const [product, choose] = useState<Product>('home');
   const [hint, setHint] = useState<Arch>();
   const [destination, setDestination] = useState<Machine>();
@@ -38,17 +42,23 @@ export default function Downloads() {
   const machine = destination ?? suggested.machine;
   const appHost = computer ?? (suggested.machine === 'intel' ? 'macIntel' : suggested.host);
   const host = appHost === 'macIntel' ? 'mac' : appHost;
-  const appDocs = appHost === 'macIntel' ? appBase + 'intel/' : appBase;
+  const docs = testBase(product === 'home' ? 'home' : 'installer', tests);
   const system = product === 'os';
   const mac = machine === 'apple' || machine === 'intel';
   const windows = machine === 'windows' || machine === 'winarm';
   const inTesting = host === 'mac' || host === 'windows';
+  // Only request public GitHub release metadata for the Fedora download choices.
+  const showFedora = !system && !inTesting;
+  useEffect(() => {
+    if (showFedora)
+      return watchDownloads((patch) => setCatalog((prev) => ({ ...prev, ...patch })), true);
+  }, [showFedora]);
   const app = product === 'home';
-  const unavailable = product === 'installer' && inTesting;
+  const unavailable = product === 'installer' && appHost === 'macIntel';
   const arch = machines[machine].arch;
-  const { file, disk, guide, notes } =
-    system || inTesting ? release('os', arch) : release(product, host);
-  const test = testInstaller(arch);
+  const { file, disk, guide, notes, version } =
+    system || inTesting ? release('os', arch, catalog) : release(product, host, catalog);
+  const test = testInstaller(arch, tests);
   const descriptions = {
     os: mac
       ? 'Run Crux Garden OS in a virtual machine on your Mac. Choose the chip listed in About This Mac.'
@@ -60,7 +70,7 @@ export default function Downloads() {
         ? 'Install Crux Garden Home on macOS. Check About This Mac for your chip or processor.'
         : 'Install Crux Garden Home on your computer. Keep your current operating system.',
     installer:
-      'Create a bootable USB drive. The Installer downloads and verifies Crux Garden OS before you write it.',
+      'The helper verifies the signed OS preview. For the newer test ISO, choose OS and follow the test guide.',
   };
   const warning = 'Writing an image erases the selected drive.';
   const cautions = {
@@ -70,14 +80,12 @@ export default function Downloads() {
           ? 'Check ARM64 UEFI support first. '
           : 'Physical hardware and Secure Boot are untested. ') + warning,
     home:
-      'Unsigned test build ' +
-      appVersion +
+      'Unsigned test build 0.1.' +
+      tests.home +
       '. Your computer may block installation. Keep security protections enabled.',
-    installer: inTesting
-      ? 'The ' +
-        hosts[host] +
-        ' installer is in testing. You can download the OS image directly and use a USB writer.'
-      : warning,
+    installer: unavailable
+      ? 'No Intel Mac helper is available. Write the ISO with a USB writer. ' + warning
+      : 'Unsigned test helper 0.1.' + tests.installer + '. Your computer may block it. ' + warning,
   };
   return (
     <section className="downloads" aria-label="Preview downloads">
@@ -107,7 +115,7 @@ export default function Downloads() {
       <div className="lighting">
         <select
           id="platform"
-          value={system ? machine : app ? appHost : host}
+          value={system ? machine : appHost}
           onChange={(e) =>
             system
               ? setDestination(e.target.value as Machine)
@@ -120,7 +128,7 @@ export default function Downloads() {
                   {label}
                 </option>
               ))
-            : Object.entries(product === 'home' ? appHosts : hosts).map(([key, label]) => (
+            : Object.entries(appHosts).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
@@ -135,11 +143,14 @@ export default function Downloads() {
           View OS images
         </button>
       ) : (
-        <a className="primary" href={app ? teamApp(appHost) : file}>
+        <a
+          className="primary"
+          href={app ? teamApp(appHost, tests) : system ? file : teamHelper(host, tests)}
+        >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>
-          Download {app ? 'test app' : system ? 'ISO' : products[product].label + ' RPM'}
+          Download {app ? 'test app' : system ? 'ISO' : 'test installer'}
         </a>
       )}
       <div className="choices-copy" aria-live="polite">
@@ -165,21 +176,19 @@ export default function Downloads() {
         ))}
       </div>
       <footer>
-        {app ? (
+        {system || unavailable ? (
           <>
-            <a href={appDocs + 'TESTING.txt'}>Verify and install</a>
-            {inTesting ? (
-              <a href={appDocs + 'SHA256SUMS'}>Checksums ↗</a>
-            ) : (
-              <a href={file}>Released App RPM ↗</a>
-            )}
+            <a href={guide}>OS guide</a>
+            <a href={notes}>Preview {version} ↗</a>
           </>
         ) : (
           <>
-            <a href={guide}>{unavailable ? 'OS installation guide' : 'Verify and install'}</a>
-            <a href={notes}>
-              {unavailable ? 'OS preview' : 'Preview ' + products[product].version} ↗
-            </a>
+            <a href={docs + 'TESTING.txt'}>Verify and install</a>
+            {inTesting ? (
+              <a href={docs + 'SHA256SUMS'}>Checksums ↗</a>
+            ) : (
+              <a href={file}>Released {products[product].label} RPM ↗</a>
+            )}
           </>
         )}
       </footer>
