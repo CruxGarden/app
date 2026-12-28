@@ -10,7 +10,9 @@ export type Arch = 'x86_64' | 'arm64';
 
 // Each architecture advances only after its own offline install and disk boot checks.
 export function testInstaller(arch: Arch, tests = fallback.tests) {
-  const { run, bytes } = tests[arch];
+  const image = tests[arch];
+  if (!image) return undefined;
+  const { run, bytes } = image;
   const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
   return {
     file: base + 'Crux-Garden-OS-' + arch + '.iso',

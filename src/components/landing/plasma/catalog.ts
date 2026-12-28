@@ -1,13 +1,18 @@
 // Keep these last-known-good downloads usable if an index is temporarily unavailable.
 // An unsigned promotion may change only testing/ paths, never a signed release.
+type TestImage = { run: number; bytes: number };
+// The last test run before signed preview 397. A stale cache must not bring
+// these superseded images back, even when the signed feed is offline.
+const lastArchivedTest = 52165624700;
+
 export const fallback = {
-  preview: 48,
+  preview: 397,
   tests: {
     schema: 1,
-    home: 311,
-    installer: 49,
-    x86_64: { run: 51791949087, bytes: 5280825344 },
-    arm64: { run: 50904861794, bytes: 2645741568 },
+    home: 395,
+    installer: 52,
+    x86_64: undefined as TestImage | undefined,
+    arm64: undefined as TestImage | undefined,
   },
   fedora: { number: 4, home: '0.1.50', installer: '0.1.37' },
 };
@@ -22,16 +27,17 @@ function record(o: unknown): o is Record<string, unknown> {
 export function testIndex(input: unknown): Catalog['tests'] {
   const saved = fallback.tests;
   if (!record(input) || input.schema !== 1) return saved;
-  const image = (item: unknown, old: typeof saved.arm64) => {
-    if (!record(item) || !count(item.run, old.run) || !count(item.bytes, 1)) return old;
+  const image = (item: unknown) => {
+    if (!record(item) || !count(item.run, lastArchivedTest + 1) || !count(item.bytes, 1))
+      return undefined;
     return { run: item.run, bytes: item.bytes };
   };
   return {
     schema: 1,
     home: count(input.home, saved.home) ? input.home : saved.home,
     installer: count(input.installer, saved.installer) ? input.installer : saved.installer,
-    arm64: image(input.arm64, saved.arm64),
-    x86_64: image(input.x86_64, saved.x86_64),
+    arm64: image(input.arm64),
+    x86_64: image(input.x86_64),
   };
 }
 

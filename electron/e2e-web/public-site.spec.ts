@@ -694,16 +694,8 @@ test('Mac and Windows visitors see compatible choices before downloading', async
       'href',
       new RegExp('-' + arch + '\\.iso$'),
     );
-    const build = arch === 'arm64' ? '50904861794' : '51791949087';
-    const testBase = 'https://iso.crux.garden/testing/os/' + build + '/' + arch + '/';
-    await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
-      'href',
-      testBase + 'Crux-Garden-OS-' + arch + '.iso',
-    );
-    await expect(page.getByRole('link', { name: /Test guide/ })).toHaveAttribute(
-      'href',
-      testBase + 'TESTING.txt',
-    );
+    await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Test guide/ })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Direct disk/ })).toHaveCount(
       machine.startsWith('win') ? 1 : 0,
     );
@@ -722,10 +714,10 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     await platform.selectOption(host);
     await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
       'href',
-      'https://iso.crux.garden/testing/home/0.1.311/Crux-Garden-Home-0.1.311-' + filename,
+      'https://iso.crux.garden/testing/home/0.1.395/Crux-Garden-Home-0.1.395-' + filename,
     );
     if (host.startsWith('mac')) {
-      const base = 'https://iso.crux.garden/testing/home/0.1.311/';
+      const base = 'https://iso.crux.garden/testing/home/0.1.395/';
       await expect(page.getByRole('link', { name: /Checksums/ })).toHaveAttribute(
         'href',
         base + 'SHA256SUMS',
@@ -745,11 +737,11 @@ test('Mac and Windows visitors see compatible choices before downloading', async
   for (const [host, file] of [
     ['mac', 'Crux-Garden-Installer.dmg'],
     ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
-    ['x86_64', 'crux-garden-installer-preview-0.1.49-x86_64.rpm'],
-    ['arm64', 'crux-garden-installer-preview-0.1.49-aarch64.rpm'],
+    ['x86_64', 'crux-garden-installer-preview-0.1.52-x86_64.rpm'],
+    ['arm64', 'crux-garden-installer-preview-0.1.52-aarch64.rpm'],
   ]) {
     await platform.selectOption(host);
-    const base = 'https://iso.crux.garden/testing/installer/0.1.49/';
+    const base = 'https://iso.crux.garden/testing/installer/0.1.52/';
     await expect(page.getByRole('link', { name: 'Download test installer' })).toHaveAttribute(
       'href',
       base + file,
@@ -839,7 +831,7 @@ test('Downloads follows new test packages without changing the signed OS links',
 }) => {
   await page.route('https://iso.crux.garden/testing/latest.json', (r) =>
     r.fulfill({
-      json: { schema: 1, home: 333, installer: 64, arm64: { run: 52000000001, bytes: 2999999999 } },
+      json: { schema: 1, home: 433, installer: 64, arm64: { run: 53000000001, bytes: 2999999999 } },
     }),
   );
   await page.route('https://iso.crux.garden/os-vpreview/channel.json', (r) =>
@@ -848,7 +840,7 @@ test('Downloads follows new test packages without changing the signed OS links',
   await page.goto('/#downloads');
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /testing\/home\/0\.1\.333\//,
+    /testing\/home\/0\.1\.433\//,
   );
   await page.getByRole('button', { name: 'Installer', exact: true }).click();
   await page.locator('#platform').selectOption('windows');
@@ -860,10 +852,16 @@ test('Downloads follows new test packages without changing the signed OS links',
   await page.locator('#platform').selectOption('arm64');
   await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
     'href',
-    /52000000001\/arm64\//,
+    /53000000001\/arm64\//,
   );
+  await expect(page.getByRole('link', { name: /Test guide/ })).toHaveAttribute(
+    'href',
+    'https://iso.crux.garden/testing/os/53000000001/arm64/TESTING.txt',
+  );
+  await page.locator('#platform').selectOption('x86_64');
+  await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveCount(0);
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /os-v0\.2\.0-alpha\.48\//,
+    /os-v0\.2\.0-alpha\.397\//,
   );
 });

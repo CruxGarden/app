@@ -70,7 +70,7 @@ export default function Downloads() {
         ? 'Install Crux Garden Home on macOS. Check About This Mac for your chip or processor.'
         : 'Install Crux Garden Home on your computer. Keep your current operating system.',
     installer:
-      'The helper verifies the signed OS preview. For the newer test ISO, choose OS and follow the test guide.',
+      'The helper downloads and verifies the latest signed OS preview before writing it to USB.',
   };
   const warning = 'Writing an image erases the selected drive.';
   const cautions = {
@@ -165,7 +165,7 @@ export default function Downloads() {
               ) : (
                 <span className="disk">Direct disk image (.raw.zst)</span>
               ))}
-            {key === 'os' && (
+            {key === 'os' && test && (
               <div className="test-iso">
                 <a href={test.file}>Unsigned test ISO ({test.size})</a>
                 <a href={test.guide}>Test guide &amp; checksum ↗</a>

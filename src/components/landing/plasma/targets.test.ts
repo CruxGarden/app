@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { fallback } from './catalog';
 import { detect, release, suggest, teamHelper, testInstaller } from './targets';
 describe('public Plasma previews', () => {
   it.each([
-    ['x86_64', '51791949087', 5280825344],
-    ['arm64', '50904861794', 2645741568],
+    ['x86_64', '53000000001', 5280825344],
+    ['arm64', '53000000002', 2645741568],
   ] as const)(
     'keeps the %s test ISO and guide together and separate from releases',
     (arch, run, bytes) => {
-      expect(testInstaller(arch).size).toBe((bytes / 1e9).toFixed(1) + ' GB');
+      const test = testInstaller(arch, { ...fallback.tests, [arch]: { run: Number(run), bytes } });
+      expect(test?.size).toBe((bytes / 1e9).toFixed(1) + ' GB');
       const base = 'https://iso.crux.garden/testing/os/' + run + '/' + arch + '/';
-      expect(testInstaller(arch).file).toBe(base + 'Crux-Garden-OS-' + arch + '.iso');
-      expect(testInstaller(arch).guide).toBe(base + 'TESTING.txt');
+      expect(test?.file).toBe(base + 'Crux-Garden-OS-' + arch + '.iso');
+      expect(test?.guide).toBe(base + 'TESTING.txt');
       expect(release('os', arch).file).not.toContain('/testing/');
     },
   );
@@ -56,8 +58,8 @@ describe('public Plasma previews', () => {
 it.each([
   ['mac', 'Crux-Garden-Installer.dmg'],
   ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
-  ['x86_64', 'crux-garden-installer-preview-0.1.49-x86_64.rpm'],
-  ['arm64', 'crux-garden-installer-preview-0.1.49-aarch64.rpm'],
+  ['x86_64', 'crux-garden-installer-preview-0.1.52-x86_64.rpm'],
+  ['arm64', 'crux-garden-installer-preview-0.1.52-aarch64.rpm'],
 ] as const)('uses the unsigned helper for %s', (host, filename) => {
-  expect(teamHelper(host)).toBe('https://iso.crux.garden/testing/installer/0.1.49/' + filename);
+  expect(teamHelper(host)).toBe('https://iso.crux.garden/testing/installer/0.1.52/' + filename);
 });
