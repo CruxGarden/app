@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchApp } from './launch';
@@ -150,10 +151,20 @@ test.describe('desktop shell', () => {
     const env = { CRUX_CRASH_NOTICE: '1' };
     const first = await launchApp({ ai: false, env });
     await enterGarden(first.page);
-    // Wait for the child and its stdio to close before reusing the same
-    // profile. The process exit event can precede teardown on Windows.
-    const gone = new Promise<void>((resolve) => first.app.process().once('close', () => resolve()));
-    first.app.process().kill('SIGKILL');
+    // On Windows the renderer and utility processes can retain inherited
+    // handles after killing only the parent. Close just this fixture's tree.
+    const child = first.app.process();
+    const gone = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+    if (process.platform === 'win32') {
+      if (!child.pid || child.exitCode !== null) throw new Error('Missing test app process');
+      execFileSync(
+        join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe'),
+        ['/pid', String(child.pid), '/T', '/F'],
+        { windowsHide: true, timeout: 10_000 },
+      );
+    } else {
+      child.kill('SIGKILL');
+    }
     await gone;
     expect(existsSync(join(first.dir, 'userData', 'session-marker.json'))).toBe(true);
 

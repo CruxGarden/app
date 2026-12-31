@@ -101,12 +101,16 @@ export default async function hello(req, ctx) {
     await expect(frame.locator('#out')).toContainText('"echo":{"n":1}');
 
     // The Store hook: 3 is saved, 1 is refused, 3 stays.
-    // Leave the discarded preview's pointer surface before entering the live frame.
-    await page.mouse.move(0, 0);
-    await frame.locator('#save3').click();
+    // Activate each live button once. The discarded preview can still
+    // intercept pointer events during a frame swap on the Linux runner.
+    const save = async (score: number) => {
+      const button = frame.getByRole('button', { name: `Save ${score}`, exact: true });
+      await expect(button).toBeVisible();
+      await button.press('Enter');
+    };
+    await save(3);
     await expect(frame.locator('#saved')).toHaveText('saved 3');
-    await page.mouse.move(0, 0);
-    await frame.locator('#save1').click();
+    await save(1);
     await expect(frame.locator('#saved')).toHaveText('refused: scores only go up');
 
     // Protected validation still runs, but its values must never reach public listeners.
