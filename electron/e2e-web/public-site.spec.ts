@@ -110,13 +110,13 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeInViewport();
-    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Lighting' })).toHaveCount(0);
     await page.screenshot({ path: 'e2e-web/.results/public-entry-mobile.png' });
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => document.fonts.ready);
     const github = page.getByRole('link', { name: /GitHub/ });
     await expect(github).toBeInViewport();
-    const nav = page.getByRole('navigation', { name: 'Garden', exact: true });
+    const nav = page.getByRole('navigation', { name: 'Main', exact: true });
     expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
     const downloads = page.getByRole('link', { name: 'Downloads' });
@@ -127,7 +127,7 @@ test.describe('public site', () => {
     await expect(home).toBeInViewport();
     expect(await home.boundingBox()).toEqual(position);
     expect(await github.boundingBox()).toEqual(iconPosition);
-    await expect(page.getByRole('combobox', { name: 'Garden lighting' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Lighting' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   });
 
@@ -267,7 +267,7 @@ test('the garden can hold any light, pause and return to local time', async ({ p
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 30));
   await page.goto('/');
-  const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  const select = page.getByRole('combobox', { name: 'Lighting' });
   await expect(select).toHaveValue('Auto');
   await expect(select.locator('option')).toHaveText([
     'Auto',
@@ -315,7 +315,7 @@ test('mobile uses stills without playback and desktop handles unavailable accele
   const play = page.getByRole('button', { name: 'Play animation' });
   await expect(page.getByRole('link', { name: /GitHub/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
-  const select = page.getByRole('combobox', { name: 'Garden lighting' });
+  const select = page.getByRole('combobox', { name: 'Lighting' });
   await expect(select).toHaveCount(0);
   await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -644,7 +644,7 @@ test('public previews follow the target machine and keep the signup separate', a
     'true',
   );
   await page.getByRole('button', { name: 'OS', exact: true }).click();
-  await page.getByRole('combobox', { name: /Where will/ }).selectOption('arm64');
+  await page.getByRole('combobox', { name: 'Target computer' }).selectOption('arm64');
   await expect(page.getByRole('link', { name: 'Download ISO' })).toHaveAttribute(
     'href',
     /-arm64\.iso$/,
@@ -714,10 +714,10 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     await platform.selectOption(host);
     await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
       'href',
-      'https://iso.crux.garden/testing/home/0.1.395/Crux-Garden-Home-0.1.395-' + filename,
+      'https://iso.crux.garden/testing/home/0.1.401/Crux-Garden-Home-0.1.401-' + filename,
     );
     if (host.startsWith('mac')) {
-      const base = 'https://iso.crux.garden/testing/home/0.1.395/';
+      const base = 'https://iso.crux.garden/testing/home/0.1.401/';
       await expect(page.getByRole('link', { name: /Checksums/ })).toHaveAttribute(
         'href',
         base + 'SHA256SUMS',
@@ -769,7 +769,7 @@ test('manual light starts on selection and survives navigation without moving co
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const light = page.getByLabel('Garden lighting');
+  const light = page.getByLabel('Lighting');
   const canvas = await page.locator('.plasma-landing canvas').elementHandle();
   await page.evaluate(() => document.fonts.ready);
   const follow = page.getByRole('button', { name: 'Follow' });
@@ -862,6 +862,6 @@ test('Downloads follows new test packages without changing the signed OS links',
   await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveCount(0);
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /os-v0\.2\.0-alpha\.397\//,
+    /os-v0\.2\.0-alpha\.401\//,
   );
 });

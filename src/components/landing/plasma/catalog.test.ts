@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { fallback, testIndex, signedPreview, fedoraRelease } from './catalog';
 import { teamApp, teamHelper, release, testInstaller } from './targets';
 const channel = {
-  data: 'eyJjaGFubmVsIjogImNydXgtb3MtcHJldmlldy12MSIsICJjb21taXQiOiAiOGM3NzU4NjQyNTg3NWM2MTQ3YWYzYTczZGY0Y2NlZTMzMzIzNTk4YiIsICJpbWFnZXMiOiB7ImFybTY0IjogeyJkaWdlc3QiOiAic2hhMjU2OjhiZWZlYzk2OTRmYWRiYmY1NjJhMWI2YjE2MmY4N2EwNWNkNDNkMGUxNTEwNmYwYTFlYWU3MjQyNjZkYmNiZmMiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIyOTd9LCAieDg2XzY0IjogeyJkaWdlc3QiOiAic2hhMjU2OmUxY2Y0OTU5MGFmZTkzMmI0NDY2OGE3MjNhNDg2ZTBhYmI4ZWNkYjRmZTBkYmEyNTA5ZGVjNTMxNzlmM2FkNjIiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIzMDN9fSwgImlzc3VlZCI6IDE3OTg0MTkwNDYsICJzZXF1ZW5jZSI6IDM5NywgInRhZyI6ICJvcy12MC4yLjAtYWxwaGEuMzk3In0=',
+  data: 'eyJjaGFubmVsIjogImNydXgtb3MtcHJldmlldy12MSIsICJjb21taXQiOiAiNWU2MWJkMmZiYjhjNjFiMWZjZjllOGYxNmI1NGEzNTFlMDQ5YjkxYiIsICJpbWFnZXMiOiB7ImFybTY0IjogeyJkaWdlc3QiOiAic2hhMjU2OjAxZjNhNGE2M2FmNjdmNThkOGViNjZiNjQ0YjdjMDUyMDdhNjk5MjE2NTY0OTRjOWJlODgxZGFmZTIwYTczNmUiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIyOTd9LCAieDg2XzY0IjogeyJkaWdlc3QiOiAic2hhMjU2OmUzMDFiZDk1YWRmM2U5ZjAzYTY1NmU5OTBmOTE0MjA1YTE3ZmMyNzgxMmZiNzllMzFiNzY0Nzk2ZDRlY2JkNzUiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIzMDN9fSwgImlzc3VlZCI6IDE3OTg0NDMxODQsICJzZXF1ZW5jZSI6IDQwMSwgInRhZyI6ICJvcy12MC4yLjAtYWxwaGEuNDAxIn0=',
   signature:
-    'cu9djXgY3idRVi+X/mBbRP004UgxTEudth2I+R9nHto5UrbRadZKVRMafJmS+hfQnBZpAsWdJ6qENtyuvJr+Y06V0zpC2+Qaq45/3blfPKOtUdAkLBEX9H5psgllUUTWMy0v0kx0oz6XE6Wfq2rHpXIe1WNCJsXitQthHOgFaEhK6D6SWpcHQBQIba9FBUv13p/FHfQFAaSsBV/nUD0h/Pj43AEFuwLM3VsvqXNi9s4EE44NJjTImECALZAIbOmwMBhmNPvkSiIg+iXEk3FrGmNICaRRrcu6BZh03aJBvVrLm5rsfKVhD6j/PkPUXjA78JHExx/ZyibuMlE0YYlwfAYRROma+esahTiytgeVm4zf0uxC0L2QUbanvrvWeQQyp0hPi82dQyugmGJ37iskUuVdisPXwccrDnpBzSLCmy6bir2kdM7VtzPrCJ+SpfnM+OnLgGyVWcWVwYREBUHrHY4s3ZsPL+bor5FTPxzGBCQX+dkCPfmUuJkJ38KBmUhG',
+    'mvUI3f0pP1C/FcYYTq1YPyrazZZACSyuVkeV3rxKRmgQfZeRffF8XX+cZnDTjmIeCjsRH4x/xsCXyJ262VTaN6QrwW5mAqHQ3F69ThOIMqCWV33T32XHfVAEsjfQ1SQm92ai4lDbPBgHzZd7qL2AsryaU1qc5jIFgFYvC+k5VZCdIoBKaXGbv/UP6Zspu2wQ8cJUC3rwmqGzgc0dg0YXxQaJhdx8N+jNLIVrIVZDZ43n87bwcFn75zPlTIxavRMTNp6Jg+0mFi4ecd1ol35fTl1EviNcYmb7pADPcCTUM9VZk+KC6S5ZtZAmFNmxDh/mYpvPBXdvTvat0mNnsJAYjXJQvL5LJ3RAKXxPPWO7bzr1Dkz3wIjvxEakWTBZ/ArMJCzFglfkT+jcLFVcofG6HiupXoibq1FVSu6CR5ZvrDMZUCKXFy4esym2G3tyrbGuiSEYRBgrnuq7GViru/HP4rF3bWm8dnfJ4HRqzfnjGU5Cf7uUcFBdZthGtfgxCt64',
 };
 describe('Download sources', () => {
   it('verifies the signed OS channel and rejects changed data', async () => {
-    expect(await signedPreview(channel)).toBe(397);
+    expect(await signedPreview(channel)).toBe(fallback.preview);
     const altered = {
       ...channel,
-      data: btoa(atob(channel.data).replace('alpha.397', 'alpha.398')),
+      data: btoa(
+        atob(channel.data).replace('alpha.' + fallback.preview, 'alpha.' + (fallback.preview + 1)),
+      ),
     };
     await expect(signedPreview(altered)).rejects.toThrow();
     const current = release('os', 'arm64', { ...fallback, preview: 498 });
@@ -26,6 +28,8 @@ describe('Download sources', () => {
       home: 395,
       x86_64: { run: 52165624700, bytes: 5448466432 },
     });
+    expect(previous.home).toBe(fallback.tests.home);
+    expect(teamApp('mac', previous)).toContain('/testing/home/0.1.' + fallback.tests.home + '/');
     expect(testInstaller('x86_64', previous)).toBeUndefined();
     expect(testInstaller('arm64', previous)).toBeUndefined();
     expect(testInstaller('arm64')).toBeUndefined();

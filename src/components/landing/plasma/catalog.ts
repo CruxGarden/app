@@ -6,10 +6,10 @@ type TestImage = { run: number; bytes: number };
 const lastArchivedTest = 52165624700;
 
 export const fallback = {
-  preview: 397,
+  preview: 401,
   tests: {
     schema: 1,
-    home: 395,
+    home: 401,
     installer: 52,
     x86_64: undefined as TestImage | undefined,
     arm64: undefined as TestImage | undefined,

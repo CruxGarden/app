@@ -1,8 +1,8 @@
 import { fallback } from './catalog';
 const repo = 'https://github.com/CruxGarden/crux-garden';
 export const products = {
-  os: { label: 'OS', title: 'Crux Garden OS' },
-  home: { label: 'App', title: 'Crux Garden App' },
+  os: { label: 'OS', title: 'OS preview' },
+  home: { label: 'App', title: 'Home' },
   installer: { label: 'Installer', title: 'OS Installer' },
 };
 export type Product = keyof typeof products;
