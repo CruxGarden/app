@@ -9,7 +9,10 @@ import { writeFirstFile, markVersion, connectAccount } from './journey-helpers';
 test('create, version and publish a Crux', async () => {
   test.setTimeout(180_000);
   const api = await startMockApi();
-  const { app, page } = await launchApp({ env: { CRUX_API_URL: api.url } });
+  const { app, page } = await launchApp({
+    workspaceViewport: true,
+    env: { CRUX_API_URL: api.url },
+  });
   try {
     await enterGarden(page);
     await createCrux(page, 'Sun page');

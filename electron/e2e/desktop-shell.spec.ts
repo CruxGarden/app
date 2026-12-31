@@ -150,7 +150,9 @@ test.describe('desktop shell', () => {
     const env = { CRUX_CRASH_NOTICE: '1' };
     const first = await launchApp({ ai: false, env });
     await enterGarden(first.page);
-    const gone = new Promise<void>((resolve) => first.app.process().once('exit', () => resolve()));
+    // Wait for the child and its stdio to close before reusing the same
+    // profile. The process exit event can precede teardown on Windows.
+    const gone = new Promise<void>((resolve) => first.app.process().once('close', () => resolve()));
     first.app.process().kill('SIGKILL');
     await gone;
     expect(existsSync(join(first.dir, 'userData', 'session-marker.json'))).toBe(true);

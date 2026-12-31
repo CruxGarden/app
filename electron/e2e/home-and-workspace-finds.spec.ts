@@ -217,7 +217,10 @@ test('Artifacts: find in files works with AI Tools off and opens the file at the
 test('Garden and Explore have separate homes and remember their locations', async () => {
   test.setTimeout(120_000);
   const api = await startMockApi();
-  const { app, page } = await launchApp({ env: { CRUX_API_URL: api.url } });
+  const { app, page } = await launchApp({
+    workspaceViewport: true,
+    env: { CRUX_API_URL: api.url },
+  });
   try {
     await enterGarden(page);
     const id = await createCrux(page, 'My private workspace');
