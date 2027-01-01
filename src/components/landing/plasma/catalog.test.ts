@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { fallback, testIndex, signedPreview, fedoraRelease } from './catalog';
 import { teamApp, teamHelper, release, testInstaller } from './targets';
 const channel = {
-  data: 'eyJjaGFubmVsIjogImNydXgtb3MtcHJldmlldy12MSIsICJjb21taXQiOiAiNWU2MWJkMmZiYjhjNjFiMWZjZjllOGYxNmI1NGEzNTFlMDQ5YjkxYiIsICJpbWFnZXMiOiB7ImFybTY0IjogeyJkaWdlc3QiOiAic2hhMjU2OjAxZjNhNGE2M2FmNjdmNThkOGViNjZiNjQ0YjdjMDUyMDdhNjk5MjE2NTY0OTRjOWJlODgxZGFmZTIwYTczNmUiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIyOTd9LCAieDg2XzY0IjogeyJkaWdlc3QiOiAic2hhMjU2OmUzMDFiZDk1YWRmM2U5ZjAzYTY1NmU5OTBmOTE0MjA1YTE3ZmMyNzgxMmZiNzllMzFiNzY0Nzk2ZDRlY2JkNzUiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIzMDN9fSwgImlzc3VlZCI6IDE3OTg0NDMxODQsICJzZXF1ZW5jZSI6IDQwMSwgInRhZyI6ICJvcy12MC4yLjAtYWxwaGEuNDAxIn0=',
+  data: 'eyJjaGFubmVsIjogImNydXgtb3MtcHJldmlldy12MSIsICJjb21taXQiOiAiYjUwMzU2MDQzOTc3MDE2YmY2MDNkNzEzODEzNDFiNmY1ZjY3MGU2YyIsICJpbWFnZXMiOiB7ImFybTY0IjogeyJkaWdlc3QiOiAic2hhMjU2OjUyYjQ4NzFhMGNmZjQ0NjgxMTU2YTE0MDVhMTRmOTkyNTM0ZDYwYmU3ODhiZmM3Y2Q2Zjc4OWE4NzRkZDRjZjYiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIyOTd9LCAieDg2XzY0IjogeyJkaWdlc3QiOiAic2hhMjU2OjBiOWQ4NTI3YzRiYjQ5ODUxMjFiYWVlZTJmMjZiYzkwZTM3NjZiYTE5NjlmYTk3YjBhNDM4YmI1MzA2MjVjMjMiLCAibWVkaWFUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubWFuaWZlc3QudjEranNvbiIsICJzaXplIjogMTIzMDN9fSwgImlzc3VlZCI6IDE3OTg3NjEzNjgsICJzZXF1ZW5jZSI6IDQ2NiwgInRhZyI6ICJvcy12MC4yLjAtYWxwaGEuNDY2In0=',
   signature:
-    'mvUI3f0pP1C/FcYYTq1YPyrazZZACSyuVkeV3rxKRmgQfZeRffF8XX+cZnDTjmIeCjsRH4x/xsCXyJ262VTaN6QrwW5mAqHQ3F69ThOIMqCWV33T32XHfVAEsjfQ1SQm92ai4lDbPBgHzZd7qL2AsryaU1qc5jIFgFYvC+k5VZCdIoBKaXGbv/UP6Zspu2wQ8cJUC3rwmqGzgc0dg0YXxQaJhdx8N+jNLIVrIVZDZ43n87bwcFn75zPlTIxavRMTNp6Jg+0mFi4ecd1ol35fTl1EviNcYmb7pADPcCTUM9VZk+KC6S5ZtZAmFNmxDh/mYpvPBXdvTvat0mNnsJAYjXJQvL5LJ3RAKXxPPWO7bzr1Dkz3wIjvxEakWTBZ/ArMJCzFglfkT+jcLFVcofG6HiupXoibq1FVSu6CR5ZvrDMZUCKXFy4esym2G3tyrbGuiSEYRBgrnuq7GViru/HP4rF3bWm8dnfJ4HRqzfnjGU5Cf7uUcFBdZthGtfgxCt64',
+    'dpBDMs58wRstgZi7gWcYNbdmO2pwulBEYzUp68LJ9CzmVSm7hx62XkryFzLxs8f8r13dOwp7tw0KYQYTjVqv57oMigxp21o1Hu+CafpSDX4av9z5EHtmApUVJGfWKw74Qww4J7yA15lscNyvZy4i+Bi4orqwIT+sNUh0Bi9aDZu6mO6A0KHbby7I14YHTnwuzxy/e8RbEcQD9jMs9+P/csbg+eJs+2SLZKzq7t46Ihj/kzr66jVE6EmoZAu4eFnTBHCkcj5TnamfyPE/gtIMu3aauauCQ651JzISdTPu4FvudUHxKU9R4gAW5i01dr1zdS4HUFrmoTJQHKGV2tUITF5FGcYMka6N0X6PKCVFy7SQWFgR7iDhULaudQXOF7ElseFE9u74+pAfDDSEqBsyV95s+tK9Rv4J/s1WgoxmCu3x/DkYQLhki269k7TKR/ENFwL2XwgfYE3tkZOzVQ560UuLBcSHtWzh7o/eSzq6BoEL7mCAKeULcRlhzCJUEAou',
 };
 describe('Download sources', () => {
   it('verifies the signed OS channel and rejects changed data', async () => {
@@ -35,17 +35,21 @@ describe('Download sources', () => {
     expect(testInstaller('arm64')).toBeUndefined();
   });
   it('updates only approved testing slots with numeric IDs', () => {
+    const home = fallback.tests.home + 1;
+    const installer = fallback.tests.installer + 1;
     const next = testIndex({
       schema: 1,
-      home: 445,
-      installer: 60,
+      home,
+      installer,
       arm64: { run: 53000000000, bytes: 2703142912 },
       x86_64: { run: 'https://invalid', bytes: 50 },
       preview: 999,
     });
-    expect(teamApp('macIntel', next)).toContain('/testing/home/0.1.445/Crux-Garden-Home-0.1.445-');
+    expect(teamApp('macIntel', next)).toContain(
+      `/testing/home/0.1.${home}/Crux-Garden-Home-0.1.${home}-`,
+    );
     expect(teamHelper('arm64', next)).toContain(
-      '/testing/installer/0.1.60/crux-garden-installer-preview-0.1.60-aarch64.rpm',
+      `/testing/installer/0.1.${installer}/crux-garden-installer-preview-0.1.${installer}-aarch64.rpm`,
     );
     expect(testInstaller('arm64', next)?.size).toBe('2.7 GB');
     expect(testInstaller('arm64', next)?.guide).toContain('/53000000000/');
@@ -63,15 +67,16 @@ describe('Download sources', () => {
         name: 'crux-garden-' + p + '-preview-0.1.92-' + a + '.rpm',
       })),
     );
-    const valid = { draft: false, tag_name: 'fedora-preview-7', assets };
+    const number = fallback.fedora.number + 1;
+    const valid = { draft: false, tag_name: 'fedora-preview-' + number, assets };
     const fedora = fedoraRelease([
-      { ...valid, tag_name: 'fedora-preview-10', draft: true },
-      { ...valid, tag_name: 'fedora-preview-9', assets: assets.slice(1) },
+      { ...valid, tag_name: 'fedora-preview-' + (number + 2), draft: true },
+      { ...valid, tag_name: 'fedora-preview-' + (number + 1), assets: assets.slice(1) },
       valid,
     ]);
-    expect(fedora.number).toBe(7);
+    expect(fedora.number).toBe(number);
     expect(release('home', 'arm64', { ...fallback, fedora }).file).toContain(
-      'fedora-preview-7/crux-garden-home-preview-0.1.92-aarch64.rpm',
+      `fedora-preview-${number}/crux-garden-home-preview-0.1.92-aarch64.rpm`,
     );
   });
 });

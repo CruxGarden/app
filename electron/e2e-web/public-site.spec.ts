@@ -680,8 +680,15 @@ test('public previews follow the target machine and keep the signup separate', a
 
 test('Mac and Windows visitors see compatible choices before downloading', async ({ page }) => {
   await page.route('https://iso.crux.garden/testing/latest.json', (route) => route.abort());
+  await page.route('https://iso.crux.garden/os-vpreview/channel.json', (route) => route.abort());
   await page.goto('/#downloads');
+  await expect(page.getByText('Private profiles · Shared files · Conversations')).toBeVisible();
+  const limits = page
+    .getByText('PIN required. Local imports only. Dropbox and OneDrive sign-in unavailable.')
+    .filter({ visible: true });
+  await expect(limits).toHaveCount(1);
   await page.getByRole('button', { name: 'OS', exact: true }).click();
+  await expect(limits).toHaveCount(1);
   const platform = page.locator('#platform');
   for (const [machine, arch] of [
     ['apple', 'arm64'],
@@ -714,10 +721,10 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     await platform.selectOption(host);
     await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
       'href',
-      'https://iso.crux.garden/testing/home/0.1.401/Crux-Garden-Home-0.1.401-' + filename,
+      'https://iso.crux.garden/testing/home/0.1.463/Crux-Garden-Home-0.1.463-' + filename,
     );
     if (host.startsWith('mac')) {
-      const base = 'https://iso.crux.garden/testing/home/0.1.401/';
+      const base = 'https://iso.crux.garden/testing/home/0.1.463/';
       await expect(page.getByRole('link', { name: /Checksums/ })).toHaveAttribute(
         'href',
         base + 'SHA256SUMS',
@@ -733,15 +740,16 @@ test('Mac and Windows visitors see compatible choices before downloading', async
   await page.getByRole('button', { name: 'Installer' }).click();
   await platform.selectOption('macIntel');
   await expect(page.getByRole('button', { name: 'View OS images' })).toBeVisible();
+  await expect(limits).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Download test installer' })).toHaveCount(0);
   for (const [host, file] of [
     ['mac', 'Crux-Garden-Installer.dmg'],
     ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
-    ['x86_64', 'crux-garden-installer-preview-0.1.52-x86_64.rpm'],
-    ['arm64', 'crux-garden-installer-preview-0.1.52-aarch64.rpm'],
+    ['x86_64', 'crux-garden-installer-preview-0.1.67-x86_64.rpm'],
+    ['arm64', 'crux-garden-installer-preview-0.1.67-aarch64.rpm'],
   ]) {
     await platform.selectOption(host);
-    const base = 'https://iso.crux.garden/testing/installer/0.1.52/';
+    const base = 'https://iso.crux.garden/testing/installer/0.1.67/';
     await expect(page.getByRole('link', { name: 'Download test installer' })).toHaveAttribute(
       'href',
       base + file,
@@ -831,7 +839,7 @@ test('Downloads follows new test packages without changing the signed OS links',
 }) => {
   await page.route('https://iso.crux.garden/testing/latest.json', (r) =>
     r.fulfill({
-      json: { schema: 1, home: 433, installer: 64, arm64: { run: 53000000001, bytes: 2999999999 } },
+      json: { schema: 1, home: 464, installer: 68, arm64: { run: 53000000001, bytes: 2999999999 } },
     }),
   );
   await page.route('https://iso.crux.garden/os-vpreview/channel.json', (r) =>
@@ -840,13 +848,13 @@ test('Downloads follows new test packages without changing the signed OS links',
   await page.goto('/#downloads');
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /testing\/home\/0\.1\.433\//,
+    /testing\/home\/0\.1\.464\//,
   );
   await page.getByRole('button', { name: 'Installer', exact: true }).click();
   await page.locator('#platform').selectOption('windows');
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /testing\/installer\/0\.1\.64\//,
+    /testing\/installer\/0\.1\.68\//,
   );
   await page.getByRole('button', { name: 'OS', exact: true }).click();
   await page.locator('#platform').selectOption('arm64');
@@ -862,6 +870,6 @@ test('Downloads follows new test packages without changing the signed OS links',
   await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveCount(0);
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /os-v0\.2\.0-alpha\.401\//,
+    /os-v0\.2\.0-alpha\.466\//,
   );
 });

@@ -65,10 +65,7 @@ export default function Downloads() {
       : windows
         ? 'Windows virtual machine or USB for a spare PC.'
         : 'Virtual machine or USB for a spare computer.',
-    home:
-      host === 'mac'
-        ? 'Notes, files and apps on your Mac.'
-        : 'Notes, files and apps on your computer.',
+    home: 'Private profiles · Shared files · Conversations',
     installer: 'Verifies the signed OS preview and writes it to USB.',
   };
   const warning = 'Writing an image erases the selected drive.';
@@ -167,6 +164,12 @@ export default function Downloads() {
               </div>
             )}
             <p className="caution">{cautions[key]}</p>
+            {((key === 'os' && catalog.preview === fallback.preview) ||
+              (key === 'home' && tests.home === fallback.tests.home)) && (
+              <p className="caution">
+                PIN required. Local imports only. Dropbox and OneDrive sign-in unavailable.
+              </p>
+            )}
           </div>
         ))}
       </div>
