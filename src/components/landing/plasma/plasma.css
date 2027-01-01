@@ -220,9 +220,11 @@
     width: 42px;
   }
   .garden-link {
-    display: grid;
-    place-items: center;
-    min-width: 7em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 8.75em;
     padding-inline: 12px;
     border-radius: 30px;
     text-decoration: none;

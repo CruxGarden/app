@@ -51,7 +51,10 @@ const sentMeta = (api: MockApi, id: string) =>
 
 test('a first share keeps the conversation private; a left-out message never leaves', async () => {
   const api = await startMockApi();
-  const { app, page } = await launchApp({ env: { CRUX_API_URL: api.url, CRUX_AI_MOCK: '1' } });
+  const { app, page } = await launchApp({
+    workspaceViewport: true,
+    env: { CRUX_API_URL: api.url, CRUX_AI_MOCK: '1' },
+  });
   try {
     await enterGarden(page);
     const id = await createCrux(page, 'Private making-of');
@@ -146,7 +149,10 @@ test('Add Crux does not send an uninstalled tool to an empty Explore', async () 
 
 test('a Mood can be shared by link only', async () => {
   const api = await startMockApi();
-  const { app, page } = await launchApp({ env: { CRUX_API_URL: api.url } });
+  const { app, page } = await launchApp({
+    workspaceViewport: true,
+    env: { CRUX_API_URL: api.url },
+  });
   try {
     await enterGarden(page);
     await createCrux(page, 'Account holder');
@@ -182,7 +188,10 @@ test('a Mood can be shared by link only', async () => {
 
 test('the operator screen refuses anyone who is not an admin', async () => {
   const api = await startMockApi();
-  const { app, page } = await launchApp({ env: { CRUX_API_URL: api.url } });
+  const { app, page } = await launchApp({
+    workspaceViewport: true,
+    env: { CRUX_API_URL: api.url },
+  });
   try {
     await enterGarden(page);
     const home = new URL(page.url());
@@ -215,7 +224,10 @@ test('an operator resolves a report and suspends then restores an account', asyn
   api.state.adminReports = [
     { id: 'report-1', cruxId: 'crux-reported', reason: 'spam', status: 'open' },
   ];
-  const { app, page } = await launchApp({ env: { CRUX_API_URL: api.url } });
+  const { app, page } = await launchApp({
+    workspaceViewport: true,
+    env: { CRUX_API_URL: api.url },
+  });
   try {
     await enterGarden(page);
     await createCrux(page, 'Operator account');

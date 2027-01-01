@@ -19,8 +19,8 @@ describe('public Plasma previews', () => {
   it('maps ARM to each channel and never mixes desktop and OS images', () => {
     expect(release('os', 'arm64').disk).toMatch(/-arm64\.raw\.zst$/);
     expect(release('os', 'x86_64').file).toMatch(/-x86_64\.iso$/);
-    expect(release('home', 'arm64').file).toMatch(/home-preview-0\.1\.50-aarch64\.rpm$/);
-    expect(release('installer', 'x86_64').file).toMatch(/installer-preview-0\.1\.37-x86_64\.rpm$/);
+    expect(release('home', 'arm64').file).toMatch(/home-preview-0\.1\.463-aarch64\.rpm$/);
+    expect(release('installer', 'x86_64').file).toMatch(/installer-preview-0\.1\.67-x86_64\.rpm$/);
     expect(release('installer', 'arm64').disk).toBeUndefined();
   });
   it('distinguishes the OS destination from the platform running the apps', () => {
@@ -58,8 +58,8 @@ describe('public Plasma previews', () => {
 it.each([
   ['mac', 'Crux-Garden-Installer.dmg'],
   ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
-  ['x86_64', 'crux-garden-installer-preview-0.1.52-x86_64.rpm'],
-  ['arm64', 'crux-garden-installer-preview-0.1.52-aarch64.rpm'],
+  ['x86_64', 'crux-garden-installer-preview-0.1.67-x86_64.rpm'],
+  ['arm64', 'crux-garden-installer-preview-0.1.67-aarch64.rpm'],
 ] as const)('uses the unsigned helper for %s', (host, filename) => {
-  expect(teamHelper(host)).toBe('https://iso.crux.garden/testing/installer/0.1.52/' + filename);
+  expect(teamHelper(host)).toBe('https://iso.crux.garden/testing/installer/0.1.67/' + filename);
 });

@@ -58,8 +58,27 @@ export default function PlasmaLanding({
         <div className="sky sky-day" />
         <canvas ref={canvas} />
       </div>
-      <nav aria-label="Garden">
-        <Link className="garden-link" to={downloads ? '/' : '/#downloads'}>
+      <nav aria-label="Main">
+        <Link viewTransition={!paused} className="garden-link" to={downloads ? '/' : '/#downloads'}>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path
+              d={
+                downloads
+                  ? 'M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10'
+                  : 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'
+              }
+            />
+          </svg>
           {downloads ? 'Home' : 'Downloads'}
         </Link>
         <a
@@ -89,7 +108,7 @@ export default function PlasmaLanding({
           )}
           <span className="lighting">
             <select
-              aria-label="Garden lighting"
+              aria-label="Lighting"
               value={choice}
               onChange={(e) => setChoice(choices[e.currentTarget.selectedIndex] ?? 'Auto')}
             >

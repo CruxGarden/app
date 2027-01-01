@@ -61,16 +61,12 @@ export default function Downloads() {
   const test = testInstaller(arch, tests);
   const descriptions = {
     os: mac
-      ? 'Run Crux Garden OS in a virtual machine on your Mac. Choose the chip listed in About This Mac.'
+      ? 'Mac virtual machine · See About This Mac for your chip.'
       : windows
-        ? 'Try Crux Garden OS in a virtual machine on Windows or make a USB drive for a spare PC.'
-        : 'Try Crux Garden OS in a virtual machine or install it from USB on a spare computer.',
-    home:
-      host === 'mac'
-        ? 'Install Crux Garden Home on macOS. Check About This Mac for your chip or processor.'
-        : 'Install Crux Garden Home on your computer. Keep your current operating system.',
-    installer:
-      'The helper downloads and verifies the latest signed OS preview before writing it to USB.',
+        ? 'Windows virtual machine or USB for a spare PC.'
+        : 'Virtual machine or USB for a spare computer.',
+    home: 'Private profiles · Shared files · Conversations',
+    installer: 'Verifies the signed OS preview and writes it to USB.',
   };
   const warning = 'Writing an image erases the selected drive.';
   const cautions = {
@@ -106,11 +102,7 @@ export default function Downloads() {
         ))}
       </div>
       <label htmlFor="platform">
-        {system
-          ? 'Where will you run the OS?'
-          : product === 'home'
-            ? 'Run the app on'
-            : 'Prepare the USB drive on'}
+        {system ? 'Target computer' : product === 'home' ? 'Your computer' : 'Prepare USB on'}
       </label>
       <div className="lighting">
         <select
@@ -172,6 +164,12 @@ export default function Downloads() {
               </div>
             )}
             <p className="caution">{cautions[key]}</p>
+            {((key === 'os' && catalog.preview === fallback.preview) ||
+              (key === 'home' && tests.home === fallback.tests.home)) && (
+              <p className="caution">
+                PIN required. Local imports only. Dropbox and OneDrive sign-in unavailable.
+              </p>
+            )}
           </div>
         ))}
       </div>

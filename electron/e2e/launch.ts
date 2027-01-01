@@ -14,6 +14,8 @@ export async function launchApp(
     env?: Record<string, string>;
     dir?: string;
     sound?: boolean;
+    /** Multi-pane journeys that exercise several open panels at once. */
+    workspaceViewport?: boolean;
     args?: string[];
     openFiles?: string[];
     /** A fresh garden starts with AI tools on unless this is false (the product default is off). */
@@ -76,6 +78,13 @@ export async function launchApp(
   let page: Page;
   try {
     page = await app.firstWindow();
+    // Headless Windows can constrain the restored window to a small desktop.
+    // Use the default workspace size for multi-pane journeys only. Window
+    // placement, focus and compact-screen tests keep their native geometry.
+    if (opts.workspaceViewport) {
+      const window = await app.browserWindow(page);
+      await window.evaluate((win) => win.setContentSize(1400, 900));
+    }
   } catch (err) {
     // The app writes its own boot log beside the isolated userData (AppLog);
     // an uncaught error before the window exists lands there, not on stderr.

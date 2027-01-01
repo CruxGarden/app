@@ -6,15 +6,15 @@ type TestImage = { run: number; bytes: number };
 const lastArchivedTest = 52165624700;
 
 export const fallback = {
-  preview: 397,
+  preview: 466,
   tests: {
     schema: 1,
-    home: 395,
-    installer: 52,
+    home: 463,
+    installer: 67,
     x86_64: undefined as TestImage | undefined,
     arm64: undefined as TestImage | undefined,
   },
-  fedora: { number: 4, home: '0.1.50', installer: '0.1.37' },
+  fedora: { number: 6, home: '0.1.463', installer: '0.1.67' },
 };
 export type Catalog = typeof fallback;
 

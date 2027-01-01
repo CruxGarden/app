@@ -35,7 +35,7 @@ runs:
         msystem: UCRT64
         update: true
         install: >-
-          python git make diffutils nasm
+          python git make diffutils nasm perl
           mingw-w64-ucrt-x86_64-gcc
           mingw-w64-ucrt-x86_64-cmake
           mingw-w64-ucrt-x86_64-pkgconf
