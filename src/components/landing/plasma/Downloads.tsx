@@ -65,7 +65,7 @@ export default function Downloads() {
       : windows
         ? 'Windows virtual machine or USB for a spare PC.'
         : 'Virtual machine or USB for a spare computer.',
-    home: 'Private profiles · Shared files · Conversations',
+    home: 'Guided setup · Private profiles · Conversations',
     installer: 'Verifies the signed OS preview and writes it to USB.',
   };
   const warning = 'Writing an image erases the selected drive.';

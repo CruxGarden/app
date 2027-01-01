@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { fallback } from '../../src/components/landing/plasma/catalog';
 import { startMockApi, type MockApi } from '../e2e/api-mock';
 
 /**
@@ -682,7 +683,7 @@ test('Mac and Windows visitors see compatible choices before downloading', async
   await page.route('https://iso.crux.garden/testing/latest.json', (route) => route.abort());
   await page.route('https://iso.crux.garden/os-vpreview/channel.json', (route) => route.abort());
   await page.goto('/#downloads');
-  await expect(page.getByText('Private profiles · Shared files · Conversations')).toBeVisible();
+  await expect(page.getByText('Guided setup · Private profiles · Conversations')).toBeVisible();
   const limits = page
     .getByText('PIN required. Local imports only. Dropbox and OneDrive sign-in unavailable.')
     .filter({ visible: true });
@@ -837,9 +838,11 @@ test('manual light starts on selection and survives navigation without moving co
 test('Downloads follows new test packages without changing the signed OS links', async ({
   page,
 }) => {
+  const home = fallback.tests.home + 1;
+  const installer = fallback.tests.installer + 1;
   await page.route('https://iso.crux.garden/testing/latest.json', (r) =>
     r.fulfill({
-      json: { schema: 1, home: 464, installer: 68, arm64: { run: 53000000001, bytes: 2999999999 } },
+      json: { schema: 1, home, installer, arm64: { run: 53000000001, bytes: 2999999999 } },
     }),
   );
   await page.route('https://iso.crux.garden/os-vpreview/channel.json', (r) =>
@@ -848,13 +851,13 @@ test('Downloads follows new test packages without changing the signed OS links',
   await page.goto('/#downloads');
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /testing\/home\/0\.1\.464\//,
+    new RegExp(String.raw`/testing/home/0\.1\.${home}/`),
   );
   await page.getByRole('button', { name: 'Installer', exact: true }).click();
   await page.locator('#platform').selectOption('windows');
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
-    /testing\/installer\/0\.1\.68\//,
+    new RegExp(String.raw`/testing/installer/0\.1\.${installer}/`),
   );
   await page.getByRole('button', { name: 'OS', exact: true }).click();
   await page.locator('#platform').selectOption('arm64');
