@@ -58,6 +58,9 @@
   .sky-blue {
     --poster: url(./wide-midnight.webp);
   }
+  .sky-silver {
+    --poster: url(./wide-pearl.webp);
+  }
   .sky-rose {
     --poster: url(./wide-dawn.webp);
   }
@@ -77,6 +80,9 @@
     .sky-blue {
       --poster: url(./mobile-midnight.webp);
     }
+    .sky-silver {
+      --poster: url(./mobile-pearl.webp);
+    }
     .sky-rose {
       --poster: url(./mobile-dawn.webp);
     }
@@ -95,10 +101,10 @@
     content: '';
     background: linear-gradient(
       180deg,
-      #00100814 0%,
+      color-mix(in srgb, #00100814 var(--shade-color, 100%), #00000014) 0%,
       transparent 34%,
-      #031a1259 62%,
-      #00150e6e 100%
+      color-mix(in srgb, #031a1259 var(--shade-color, 100%), #00000059) 62%,
+      color-mix(in srgb, #00150e6e var(--shade-color, 100%), #0000006e) 100%
     );
   }
   main {

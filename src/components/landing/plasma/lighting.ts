@@ -4,7 +4,7 @@ type Preset = Exclude<Lighting, 'Auto'>;
 
 // Home's six-light design moves the former green Night to Evening and
 // the former blue Midnight to Night. Midnight keeps the blue scene's
-// geometry, with neutral surfaces and a monochrome canopy.
+// geometry, with neutral surfaces and a neutral sky behind softly colored petals and Gyro.
 // Panel, selected control, secondary text, primary text, inset, primary action.
 const roles = ['--panel', '--accept', '--sub', '--ink', '--field', '--active'] as const;
 const tones = {

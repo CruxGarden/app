@@ -122,6 +122,7 @@ export function garden(el: HTMLCanvasElement) {
         sunlight: [light.sun, light.gold],
         morning,
         midnight: blue,
+        silver: light.midnight,
         bearing,
         dawn: tone,
         framing: 0,
@@ -139,6 +140,7 @@ export function garden(el: HTMLCanvasElement) {
     }
     gyro(null, near, {
       ...params,
+      silver: light.midnight,
       qt_Opacity: 1,
       center,
       viewport: [gl.drawingBufferWidth, gl.drawingBufferHeight, sec, size],

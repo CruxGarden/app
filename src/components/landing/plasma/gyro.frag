@@ -5,6 +5,10 @@ precision highp int;
 in vec2 qt_TexCoord0;
 out vec4 fragColor;
 uniform float qt_Opacity;
+uniform float silver;
+vec3 pearlLight(vec3 c) {
+    return mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),.42*silver);
+}
 uniform vec2 emblem;
 uniform vec2 center;
 uniform vec4 viewport;
@@ -411,7 +415,7 @@ vec3 opal(float t){
 
 void main(){
     vec3 sceneColor=texture(panorama,qt_TexCoord0).rgb;
-    if(presenceMix<=0.0001){fragColor=vec4(sceneColor,1.)*qt_Opacity;return;}
+    if(presenceMix<=0.0001){fragColor=vec4(pearlLight(sceneColor),1.)*qt_Opacity;return;}
     int material=int(design.x);
     int core=int(design.y);
     float t=viewport.z;
@@ -983,5 +987,5 @@ ringColor=mix(membrane,mat,.16);
     rgb+=(dither-.5)/255.;
     rgb+=(hash(floor(qt_TexCoord0*viewport.xy))-.5)*heart.z*.16;
     float cut=solo>=0?1.-smoothstep(1.325,1.45,l):1.;
-    fragColor=vec4(mix(sceneColor,rgb,presenceMix),1.)*(qt_Opacity*cut);
+    fragColor=vec4(pearlLight(mix(sceneColor,rgb,presenceMix)),1.)*(qt_Opacity*cut);
 }

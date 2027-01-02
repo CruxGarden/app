@@ -321,8 +321,40 @@ test('mobile uses stills without playback and desktop handles unavailable accele
   const select = page.getByRole('combobox', { name: 'Lighting' });
   await expect(select).toBeInViewport();
   await select.selectOption('Midnight');
-  await expect(page.locator('.canopy')).toHaveCSS('filter', 'grayscale(1)');
-  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.canopy')).toHaveCSS('filter', 'none');
+  await expect(page.locator('.sky-silver')).toHaveCSS('opacity', '1');
+  // Measure the poster seen without WebGL. Neutral sky, colored glass and petals.
+  const chroma = await page.locator('.sky-silver').evaluate(async (layer) => {
+    const image = new Image();
+    image.src = getComputedStyle(layer).backgroundImage.slice(5, -2);
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const w = (canvas.width = image.naturalWidth);
+    const h = (canvas.height = image.naturalHeight);
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    function range(x: number, y: number, width: number, height: number) {
+      const { data } = ctx.getImageData(w * x, h * y, w * width, h * height);
+      let peak = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i]!,
+          g = data[i + 1]!,
+          b = data[i + 2]!;
+        peak = Math.max(peak, Math.max(r, g, b) - Math.min(r, g, b));
+      }
+      return peak;
+    }
+    return {
+      sky: range(0.3, 0.1, 0.4, 0.14),
+      gyro: range(0.36, 0.4, 0.28, 0.2),
+      petal: range(0, 0.65, 0.25, 0.3),
+    };
+  });
+  expect(chroma.sky).toBeLessThan(6);
+  expect(chroma.gyro).toBeGreaterThan(14);
+  expect(chroma.petal).toBeGreaterThan(6);
+
+  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '0');
   await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -331,7 +363,8 @@ test('mobile uses stills without playback and desktop handles unavailable accele
   expect(await play.boundingBox()).toMatchObject({ x: 20, y: 740 });
   expect(await select.boundingBox()).toMatchObject({ x: 68, y: 740 });
   await select.selectOption('Midnight');
-  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.sky-silver')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '0');
   await select.selectOption('Night');
   await expect(page.locator('.canopy')).toHaveCSS('filter', 'none');
   await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '1');
@@ -835,7 +868,7 @@ test('manual light starts on selection and survives navigation without moving co
     expect(back!.x + back!.width).toBe(icon!.x - 6);
     if (width === 390) {
       await expect(light).toHaveValue('Midnight');
-      await expect(page.locator('.canopy')).toHaveCSS('filter', 'grayscale(1)');
+      await expect(page.locator('.canopy')).toHaveCSS('filter', 'none');
     } else expect((await light.boundingBox())!.y).toBe(740);
     const bounds = await controls();
     for (const name of ['App', 'Installer', 'OS']) {
