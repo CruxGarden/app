@@ -164,8 +164,8 @@ export default function Downloads() {
               </div>
             )}
             <p className="caution">{cautions[key]}</p>
-            {((key === 'os' && catalog.preview === fallback.preview) ||
-              (key === 'home' && tests.home === fallback.tests.home)) && (
+            {/* A newer download number alone says nothing about sign-in availability. */}
+            {(key === 'os' || key === 'home') && (
               <p className="caution">
                 PIN required. Local imports only. Dropbox and OneDrive sign-in unavailable.
               </p>

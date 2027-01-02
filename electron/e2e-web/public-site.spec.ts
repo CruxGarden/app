@@ -853,13 +853,19 @@ test('Downloads follows new test packages without changing the signed OS links',
     'href',
     new RegExp(String.raw`/testing/home/0\.1\.${home}/`),
   );
+  const limits = page
+    .getByText('PIN required. Local imports only. Dropbox and OneDrive sign-in unavailable.')
+    .filter({ visible: true });
+  await expect(limits).toHaveCount(1);
   await page.getByRole('button', { name: 'Installer', exact: true }).click();
   await page.locator('#platform').selectOption('windows');
   await expect(page.locator('.downloads .primary')).toHaveAttribute(
     'href',
     new RegExp(String.raw`/testing/installer/0\.1\.${installer}/`),
   );
+  await expect(limits).toHaveCount(0);
   await page.getByRole('button', { name: 'OS', exact: true }).click();
+  await expect(limits).toHaveCount(1);
   await page.locator('#platform').selectOption('arm64');
   await expect(page.getByRole('link', { name: /Unsigned test ISO/ })).toHaveAttribute(
     'href',
