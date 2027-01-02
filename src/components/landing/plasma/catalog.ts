@@ -9,12 +9,12 @@ export const fallback = {
   preview: 466,
   tests: {
     schema: 1,
-    home: 463,
-    installer: 67,
+    home: 478,
+    installer: 81,
     x86_64: undefined as TestImage | undefined,
     arm64: undefined as TestImage | undefined,
   },
-  fedora: { number: 6, home: '0.1.463', installer: '0.1.67' },
+  fedora: { number: 7, home: '0.1.478', installer: '0.1.81' },
 };
 export type Catalog = typeof fallback;
 

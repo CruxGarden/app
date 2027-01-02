@@ -722,10 +722,10 @@ test('Mac and Windows visitors see compatible choices before downloading', async
     await platform.selectOption(host);
     await expect(page.getByRole('link', { name: 'Download test app' })).toHaveAttribute(
       'href',
-      'https://iso.crux.garden/testing/home/0.1.463/Crux-Garden-Home-0.1.463-' + filename,
+      'https://iso.crux.garden/testing/home/0.1.478/Crux-Garden-Home-0.1.478-' + filename,
     );
     if (host.startsWith('mac')) {
-      const base = 'https://iso.crux.garden/testing/home/0.1.463/';
+      const base = 'https://iso.crux.garden/testing/home/0.1.478/';
       await expect(page.getByRole('link', { name: /Checksums/ })).toHaveAttribute(
         'href',
         base + 'SHA256SUMS',
@@ -746,11 +746,11 @@ test('Mac and Windows visitors see compatible choices before downloading', async
   for (const [host, file] of [
     ['mac', 'Crux-Garden-Installer.dmg'],
     ['windows', 'Crux-Garden-Installer-Setup-x64.exe'],
-    ['x86_64', 'crux-garden-installer-preview-0.1.67-x86_64.rpm'],
-    ['arm64', 'crux-garden-installer-preview-0.1.67-aarch64.rpm'],
+    ['x86_64', 'crux-garden-installer-preview-0.1.81-x86_64.rpm'],
+    ['arm64', 'crux-garden-installer-preview-0.1.81-aarch64.rpm'],
   ]) {
     await platform.selectOption(host);
-    const base = 'https://iso.crux.garden/testing/installer/0.1.67/';
+    const base = 'https://iso.crux.garden/testing/installer/0.1.81/';
     await expect(page.getByRole('link', { name: 'Download test installer' })).toHaveAttribute(
       'href',
       base + file,
