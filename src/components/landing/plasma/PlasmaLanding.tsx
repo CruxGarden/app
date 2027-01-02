@@ -50,6 +50,7 @@ export default function PlasmaLanding({
     <div className="plasma-landing" data-downloads={downloads || undefined} ref={root}>
       <div className="canopy" aria-hidden="true">
         <div className="sky sky-blue" />
+        <div className="sky sky-silver" />
         <div className="sky sky-rose" />
         <div className="sky sky-amber" />
         <div className="sky sky-day" />

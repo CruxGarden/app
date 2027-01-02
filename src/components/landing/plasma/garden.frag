@@ -18,6 +18,12 @@ uniform vec4 lamp;
 uniform sampler2D farField;
 uniform float morning;
 uniform float midnight;
+uniform float silver;
+
+// Keep the distant sky neutral. Petals in the near pass retain their pigment.
+vec3 skyTone(vec3 c) {
+    return mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))*.66),silver);
+}
 uniform float bearing;
 vec3 blush;
 
@@ -361,9 +367,10 @@ void main(){
         c=spire(c,back-vec2(4.41,-2.55),13.4,1.51,.081,.15,-.21);
         c=mix(c,fog,veilFog*.25);
         c+=honey*(.19*halo+.38*core)*(.61+.39*sift);
-        fragColor=vec4(c,1.)*qt_Opacity;
+        fragColor=vec4(skyTone(c),1.)*qt_Opacity;
         return;
     }
+    fog=skyTone(fog);
     vec3 c=lens(qt_TexCoord0);
     // Low sunlight catches the canopy near the eastern or western opening.
     // The same continuous gold weight fades the discs away by day and night.
@@ -448,7 +455,7 @@ void main(){
         mistLight+=density*light*opacity;
     }
     float scatter=mistLight*.017*lamp.z;
-    c+=mix(jade,vec3(.29,.63,.84),.86*midnight)*scatter*(.69+.36*mist+.32*veilFog);
+    c+=skyTone(mix(jade,vec3(.29,.63,.84),.86*midnight))*scatter*(.69+.36*mist+.32*veilFog);
     illuminate(nearPoint,3.3);
     vec3 understory=c;
     float softness=lamp.w*.010;
@@ -475,7 +482,7 @@ void main(){
     c+=gold*(.55+.45*morning)*airborne*mix(blush,vec3(.57,.46,.78),.38*morning)
        *(.10+.11*mist+.08*veilFog);
     float humidity=mist*.37+.43*veilFog;
-    c+=mix(vec3(.012,.058,.048),vec3(.009,.023,.055),midnight)*humidity*(.11+.72*hazeTop);
+    c+=skyTone(mix(vec3(.012,.058,.048),vec3(.009,.023,.055),midnight))*humidity*(.11+.72*hazeTop);
     c*=1.-mix(.64,.48,day)*smoothstep(.31,1.15,length(q*vec2(.91,1.45)));
     c*=1.-midnight*.085;
     c+=(hash(gl_FragCoord.xy)-.5)*.010;
