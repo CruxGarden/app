@@ -4,11 +4,35 @@ import { lighting, transition } from './lighting';
 const at = (minute: number) => new Date(2026, 11, 13, 0, minute);
 
 describe('Garden lighting', () => {
+  it('uses neutral surfaces at midnight, including local midnight', () => {
+    for (const mode of ['Auto', 'Midnight'] as const) {
+      const { surfaces } = lighting(mode, at(0));
+      for (const hex of Object.values(surfaces)) {
+        expect(new Set(hex.slice(1).match(/../g)).size).toBe(1);
+      }
+    }
+  });
+
+  it('keeps the primary action legible across the local day', () => {
+    const luminance = (hex: string) =>
+      [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+        const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
+        return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0);
+    for (let minute = 0; minute < 1440; minute += 15) {
+      const { surfaces } = lighting('Auto', at(minute));
+      expect(
+        (luminance(surfaces['--active']!) + 0.05) / (luminance(surfaces['--field']!) + 0.05),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('uses the same lights for manual presets and the local solar path', () => {
     for (const [choice, minute] of [
       ['Dawn', 345],
       ['Day', 750],
       ['Twilight', 1155],
+      ['Evening', 1230],
       ['Night', 1320],
       ['Midnight', 0],
     ] as const) {
@@ -16,6 +40,10 @@ describe('Garden lighting', () => {
     }
     expect(lighting('Midnight', at(0)).midnight).toBe(1);
     expect(lighting('Night', at(0)).midnight).toBe(0);
+    expect(lighting('Night', at(0)).blue).toBe(1);
+    expect(lighting('Evening', at(0)).blue).toBe(0);
+    expect(lighting('Auto', at(180)).surfaces).toEqual(lighting('Night', at(0)).surfaces);
+    expect(lighting('Auto', at(270)).surfaces).toEqual(lighting('Evening', at(0)).surfaces);
     expect(lighting('Dawn', at(0)).morning).toBe(1);
     expect(lighting('Twilight', at(0)).morning).toBe(0);
   });
@@ -29,6 +57,7 @@ describe('Garden lighting', () => {
         'morning',
         'bearing',
         'midnight',
+        'blue',
         'dawn',
         'day',
         'twilight',

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { choices, type Lighting } from './lighting';
 import { mountScene } from './scene';
+import LightMark from './LightMark';
 import './plasma.css';
 
 // Match the stacked Downloads layout and keep touch-first landscape devices still.
@@ -41,18 +42,14 @@ export default function PlasmaLanding({
   // Re-anchor the same canvas before paint when the layout changes.
   useLayoutEffect(
     () =>
-      scene.current?.update(
-        mobile ? 'Auto' : choice,
-        mobile ? 'poster' : paused ? 'paused' : 'playing',
-        downloads,
-      ),
+      scene.current?.update(choice, mobile ? 'poster' : paused ? 'paused' : 'playing', downloads),
     [choice, mobile, paused, downloads],
   );
   const action = paused ? 'Play animation' : 'Pause animation';
   return (
     <div className="plasma-landing" data-downloads={downloads || undefined} ref={root}>
       <div className="canopy" aria-hidden="true">
-        <div className="sky sky-midnight" />
+        <div className="sky sky-blue" />
         <div className="sky sky-rose" />
         <div className="sky sky-amber" />
         <div className="sky sky-day" />
@@ -92,36 +89,42 @@ export default function PlasmaLanding({
           <img src="/github-mark.svg" width="22" height="22" alt="" />
         </a>
       </nav>
-      {!mobile && (
-        <div className="scene-controls" role="group" aria-label="Garden settings">
-          {animated && (
-            <button
-              type="button"
-              aria-label={action}
-              title={action}
-              onClick={() => setPaused(!paused)}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d={paused ? 'm7 4 12 8-12 8Z' : 'M8 5v14m8-14v14'} />
-              </svg>
-            </button>
-          )}
-          <span className="lighting">
-            <select
-              aria-label="Lighting"
-              value={choice}
-              onChange={(e) => setChoice(choices[e.currentTarget.selectedIndex] ?? 'Auto')}
-            >
-              {choices.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-            <svg aria-hidden="true" viewBox="0 0 16 16">
-              <path d="M3.5 6 8 10.5 12.5 6" />
+      <div
+        className="scene-controls"
+        data-compact={mobile || undefined}
+        role="group"
+        aria-label="Garden settings"
+      >
+        {!mobile && animated && (
+          <button
+            type="button"
+            aria-label={action}
+            title={action}
+            onClick={() => setPaused(!paused)}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d={paused ? 'm7 4 12 8-12 8Z' : 'M8 5v14m8-14v14'} />
             </svg>
-          </span>
-        </div>
-      )}
+          </button>
+        )}
+        <span className="lighting">
+          <LightMark choice={choice} />
+          <select
+            aria-label="Lighting"
+            value={choice}
+            onChange={(e) => setChoice(choices[e.currentTarget.selectedIndex] ?? 'Auto')}
+          >
+            {choices.map((name) => (
+              <option key={name} value={name}>
+                {name === 'Day' ? 'Daylight' : name}
+              </option>
+            ))}
+          </select>
+          <svg aria-hidden="true" viewBox="0 0 16 16">
+            <path d="M3.5 6 8 10.5 12.5 6" />
+          </svg>
+        </span>
+      </div>
       <main>
         <div className="gyro-space" aria-hidden="true" ref={mark} />
         <h1>Crux Garden</h1>

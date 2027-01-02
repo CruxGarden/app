@@ -114,14 +114,14 @@ export function garden(el: HTMLCanvasElement) {
     near = buffer(forest.width, forest.height);
   }
   function draw(sec: number, light: Light, paused: boolean) {
-    const { level: tone, morning, midnight, bearing } = light;
+    const { level: tone, morning, blue, bearing } = light;
     const a = (sec * Math.PI) / 16;
     if (light !== previousLight || prev < 0 || sec - prev >= 1 / 24 || paused) {
       const args = {
         qt_Opacity: 1,
         sunlight: [light.sun, light.gold],
         morning,
-        midnight,
+        midnight: blue,
         bearing,
         dawn: tone,
         framing: 0,

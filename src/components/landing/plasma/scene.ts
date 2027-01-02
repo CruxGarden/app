@@ -23,7 +23,8 @@ export function mountScene(
     last = 0,
     sec = 0,
     dirty = true;
-  const midnight = root.querySelector<HTMLElement>('.sky-midnight')!;
+  const canopy = root.querySelector<HTMLElement>('.canopy')!;
+  const blue = root.querySelector<HTMLElement>('.sky-blue')!;
   const rose = root.querySelector<HTMLElement>('.sky-rose')!;
   const amber = root.querySelector<HTMLElement>('.sky-amber')!;
   const day = root.querySelector<HTMLElement>('.sky-day')!;
@@ -66,6 +67,8 @@ export function mountScene(
     for (const [token, value] of Object.entries(light.surfaces)) {
       root.style.setProperty(token, value);
     }
+    // Grade the complete scene, including Gyro, posters and the WebGL fallback.
+    canopy.style.filter = light.midnight ? `grayscale(${light.midnight})` : '';
     // Composite the stills from top to bottom. A change of destination
     // mid-fade can leave more than two layers visible at once.
     let remaining = 1;
@@ -76,7 +79,7 @@ export function mountScene(
     layer(day, light.day);
     layer(amber, light.twilight);
     layer(rose, light.dawn);
-    layer(midnight, light.midnight);
+    layer(blue, light.blue);
   }
   function queue() {
     if (!animation && !document.hidden) animation = requestAnimationFrame(frame);
