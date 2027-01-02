@@ -56,7 +56,7 @@ test.describe('public site', () => {
       submissions.push(new URLSearchParams(route.request().postData() ?? ''));
       await route.fulfill({
         status: 302,
-        headers: { location: 'http://127.0.0.1:8123/subscribed' },
+        headers: { location: new URL('/subscribed', page.url()).href },
       });
     });
     await page.goto('/');
@@ -111,7 +111,7 @@ test.describe('public site', () => {
     await page.goto('/');
     await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeInViewport();
-    await expect(page.getByRole('combobox', { name: 'Lighting' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Lighting' })).toBeInViewport();
     await page.screenshot({ path: 'e2e-web/.results/public-entry-mobile.png' });
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => document.fonts.ready);
@@ -128,7 +128,7 @@ test.describe('public site', () => {
     await expect(home).toBeInViewport();
     expect(await home.boundingBox()).toEqual(position);
     expect(await github.boundingBox()).toEqual(iconPosition);
-    await expect(page.getByRole('combobox', { name: 'Lighting' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Lighting' })).toBeInViewport();
     await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   });
 
@@ -273,8 +273,9 @@ test('the garden can hold any light, pause and return to local time', async ({ p
   await expect(select.locator('option')).toHaveText([
     'Auto',
     'Dawn',
-    'Day',
+    'Daylight',
     'Twilight',
+    'Evening',
     'Night',
     'Midnight',
   ]);
@@ -283,8 +284,9 @@ test('the garden can hold any light, pause and return to local time', async ({ p
     ['Dawn', '#513e49'],
     ['Day', '#405942'],
     ['Twilight', '#514439'],
-    ['Night', '#18352f'],
-    ['Midnight', '#112236'],
+    ['Evening', '#18352f'],
+    ['Night', '#112236'],
+    ['Midnight', '#161616'],
     ['Auto', '#405942'],
   ] as const) {
     await select.selectOption(choice);
@@ -317,17 +319,27 @@ test('mobile uses stills without playback and desktop handles unavailable accele
   await expect(page.getByRole('link', { name: /GitHub/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   const select = page.getByRole('combobox', { name: 'Lighting' });
-  await expect(select).toHaveCount(0);
+  await expect(select).toBeInViewport();
+  await select.selectOption('Midnight');
+  await expect(page.locator('.canopy')).toHaveCSS('filter', 'grayscale(1)');
+  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '1');
   await expect(page.locator('.plasma-landing canvas')).not.toHaveAttribute('data-attempted', 'yes');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(play).toBeVisible();
+  await expect(select).toHaveValue('Midnight');
   expect(await play.boundingBox()).toMatchObject({ x: 20, y: 740 });
   expect(await select.boundingBox()).toMatchObject({ x: 68, y: 740 });
   await select.selectOption('Midnight');
-  await expect(page.locator('.sky-midnight')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '1');
+  await select.selectOption('Night');
+  await expect(page.locator('.canopy')).toHaveCSS('filter', 'none');
+  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '1');
+  await select.selectOption('Evening');
+  await expect(page.locator('.sky-blue')).toHaveCSS('opacity', '0');
   await select.selectOption('Twilight');
   await expect(page.locator('.sky-amber')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.canopy')).toHaveCSS('filter', 'none');
   await select.selectOption('Dawn');
   await expect(page.locator('.sky-rose')).toHaveCSS('opacity', '1');
   await play.click();
@@ -783,29 +795,29 @@ test('manual light starts on selection and survives navigation without moving co
   await page.evaluate(() => document.fonts.ready);
   const follow = page.getByRole('button', { name: 'Follow' });
   await light.selectOption('Day');
-  await expect(follow).toHaveCSS('background-color', 'rgb(66, 102, 76)');
+  await expect(follow).toHaveCSS('background-color', 'rgb(183, 203, 181)');
   // Read inside one browser task, before any queued animation frame can run.
   const first = await light.evaluate((el: HTMLSelectElement) => {
     el.value = 'Midnight';
     el.dispatchEvent(new Event('change', { bubbles: true }));
     return getComputedStyle(document.querySelector('.row button')!).backgroundColor;
   });
-  expect(first).not.toBe('rgb(66, 102, 76)');
-  expect(first).not.toBe('rgb(50, 78, 105)');
-  await expect(follow).toHaveCSS('background-color', 'rgb(50, 78, 105)');
+  expect(first).not.toBe('rgb(183, 203, 181)');
+  expect(first).not.toBe('rgb(171, 171, 171)');
+  await expect(follow).toHaveCSS('background-color', 'rgb(171, 171, 171)');
   await page.getByRole('link', { name: 'Downloads' }).click();
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
   await light.selectOption('Dawn');
   await expect(page.locator('.downloads .primary')).toHaveCSS(
     'background-color',
-    'rgb(121, 83, 100)',
+    'rgb(206, 185, 193)',
   );
   expect(
     await page
       .locator('.switches [aria-pressed="true"], .downloads .primary')
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)),
-  ).toEqual(['rgb(121, 83, 100)', 'rgb(121, 83, 100)']);
+  ).toEqual(['rgb(121, 83, 100)', 'rgb(206, 185, 193)']);
   await light.selectOption('Midnight');
   const controls = () =>
     page.locator('.downloads, .switches, .primary, .gyro-space').evaluateAll((els) =>
@@ -821,8 +833,10 @@ test('manual light starts on selection and survives navigation without moving co
     const icon = await page.getByRole('link', { name: /GitHub/ }).boundingBox();
     expect(icon!.x + icon!.width).toBe(width - 20);
     expect(back!.x + back!.width).toBe(icon!.x - 6);
-    if (width === 390) await expect(light).toHaveCount(0);
-    else expect((await light.boundingBox())!.y).toBe(740);
+    if (width === 390) {
+      await expect(light).toHaveValue('Midnight');
+      await expect(page.locator('.canopy')).toHaveCSS('filter', 'grayscale(1)');
+    } else expect((await light.boundingBox())!.y).toBe(740);
     const bounds = await controls();
     for (const name of ['App', 'Installer', 'OS']) {
       await page.getByRole('button', { name, exact: true }).click();
@@ -830,7 +844,7 @@ test('manual light starts on selection and survives navigation without moving co
     }
   }
   await page.getByRole('link', { name: 'Home', exact: true }).click();
-  await expect(light).toHaveCount(0);
+  await expect(light).toHaveValue('Midnight');
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(light).toHaveValue('Midnight');
   expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
